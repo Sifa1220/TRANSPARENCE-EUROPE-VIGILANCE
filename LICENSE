@@ -394,3 +394,24 @@ public licenses.
 
 Creative Commons may be contacted at creativecommons.org.
 
+=======================================================================
+
+ADDITIONS DU DEPOT (hors texte legal CC BY 4.0)
+
+Les ajouts ci-dessous ne font pas partie du texte juridique international ; ils
+precisent la portee de la licence pour CE depot et l'attribution demandee.
+
+Portee : ce depot (SKILL.md et README.md) est sous licence Creative Commons
+Attribution 4.0 International : https://creativecommons.org/licenses/by/4.0/
+
+Exception tiers : les libelles d'interface et schemas de citation reproduits pour
+l'interopérabilité avec la plateforme Transparence Europe et les bases CORDIS / FTS
+de la Commission européenne restent la propriété de leurs auteurs respectifs ; ils
+sont cités à seule fin d'identification et ne sont pas couverts par la CC BY 4.0.
+
+Attribution demandée :
+« Vérification citoyenne subventions UE — COMPAGNON pour Fabrice,
+basé sur les travaux communautaires Transparence Europe ».
+
+Les exemples chiffrés proviennent de données publiques CORDIS (fiche 101083409) ;
+aucun secret, aucune donnée personnelle nominative n'y figure.
