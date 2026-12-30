@@ -1,6 +1,6 @@
 # SKILL — Vérification citoyenne de subventions européennes (CORDIS / FTS)
 
-**Version :** 1.1.05 — 30 décembre 2026  
+**Version :** 1.1.06 — 30 décembre 2026  
 **Licence :** CC BY 4.0 (sauf mentions tierces citées dans le texte)  
 **Auteur :** COMPAGNON pour Fabrice, basé sur travaux communautaires Transparence Europe  
 **Site pour lequel ce skill a été fait :** https://transparence-europe.encouragingskylark16.chatgpt.site — site citoyen de vérification des subventions UE ; la méthodologie reste autonome, l'usage du site (missions, dépôt d'analyses) est décrit en fin de fichier et optionnel.  
@@ -38,8 +38,12 @@ L'objectif est de **distinguer fait établi, calcul reproduit, hypothèse plausi
 
 Avant toute analyse :
 1. Examiner chaque source primaire fournie ou identifiée — URL consultée via un outil, fichier joint, OU extrait/tableau officiel collé par l'utilisateur dans la conversation (une source fournie dans le message vaut source accessible ; une IA sans navigation web n'a pas besoin d'« ouvrir » les URLs elle-même).
-2. Documenter pour chacune : **accessible (consultée ou fournie) / inaccessible / illisible**.
-3. Si aucune source primaire ni aucun extrait traçable n'est fourni ou accessible → répondre uniquement « ACCÈS INSUFFISANT » en listant les sources manquantes. Ne jamais travailler de mémoire ni supposer.
+2. Qualifier CHAQUE source dans l'un de ces trois états — jamais un seul mot « accessible » :
+   - **Source primaire consultée** : ouverte et relue ici (outil de navigation, fichier joint original).
+   - **Extrait primaire fourni, non rouvert** : citation ou tableau officiel collé dans la conversation dont l'original n'a pas été réouvert dans la passe.
+   - **Données retranscrites par l'utilisateur** : synthèse recopiée d'une source non identifiée, provenance non authentifiée — valeur d'entrée de calcul, PAS pièce justificative.
+3. Documenter pour chacune : **consultée / extrait fourni non rouvert / retranscrite / inaccessible / illisible**.
+4. Si aucune source primaire ni aucun extrait traçable n'est fourni ou accessible → répondre uniquement « ACCÈS INSUFFISANT » en listant les sources manquantes. Ne jamais travailler de mémoire ni supposer.
 
 Sources primaires typiques pour projets UE H2020/Horizon Europe :
 - Fiche projet CORDIS : `https://cordis.europa.eu/project/id/{NUMERO_PROJET}/fr` (+ variantes `/reporting/fr`, `/results/fr`)
@@ -68,6 +72,8 @@ Distinguer strictement quatre catégories financières qui NE SE MÉLANGENT PAS 
 | Coût total projet | Budget global déclaré | Total Cost ≠ plafond nécessairement |
 | Contributions nettes partenaires | Somme des parts individuelles | Σ netEcContribution lignes organization.csv |
 | Paiements effectifs | Versements réellement réalisés | Colonne Commitment consumed amount FTS |
+
+Précision terminologique FTS : la colonne « Commitments consumed amount » mesure la CONSOMMATION estimée d'un engagement (estimation DG GMS figée au snapshot annuel) — ni le montant engagé initial, ni un versement bancaire effectivement payé. Nommer toujours le champ exact de la source pour chaque montant cité, et ne jamais lire une consommation estimée comme un paiement vérifié.
 
 Pour les montants FTS marqués estimés, employer la langue « consommé estimé au snapshot » et dater le snapshot. Un résultat « Calcul reproduit » exige un écart nul ENTRE LE CHIFFRE ANNONCÉ par la source et LE CHIFFRE RECALCULÉ depuis les lignes brutes — pas un écart plafond/somme, qui peut être réel et justifié ; un montant estimé ne confirme rien à lui seul.
 
@@ -129,6 +135,15 @@ première ligne qui s'applique :
 - Cause ordinaire documentée formellement (avenant, sortie de partenaire datée et chiffrée, pièce rouverte et vérifiée) → B.
 - Contradiction précise persistante entre sources officielles également crédibles après rapprochement → D.
 - Tout autre écart, dont une cause plausible non démontrée ou l'explication d'un tiers aux pièces non rouvertes → C.
+
+Nuance sur la NATURE des écarts (à lire avant de choisir un code) : une différence entre le PLAFOND
+MAXIMAL ecMaxContribution et la somme des contributions nettes n'est PAS en elle-même une anomalie
+ni une contradiction — un plafond peut simplement ne pas avoir vocation à être intégralement réparti
+ou consommé. Distinguer trois choses distinctes : (a) plafond vs somme des lignes (écart de structure
+possible, cause administrative ordinaire souvent) ; (b) total annoncé par une source vs ce même total
+recalculé depuis ses propres lignes (le seul vrai test de reproduction) ; (c) explication plausible
+mais non démontrée. Le code C se réserve à une véritable question de rapprochement non résolue —
+pas à un plafond partiellement réparti égréné comme anomalie.
 
 ⚠️ Jamais extrapoler « absence données = faute » ni « divergence = fraude ». Ces qualifications excèdent totalement le périmètre vérification citoyenne factuelle.
 
@@ -216,10 +231,11 @@ Intégration automatisée : passer ces valeurs dans le MESSAGE utilisateur aprè
 Le gabarit de sortie emploie des champs entre accolades qui ne sont pas des entrées : {A|B|C|D|E} = code du constat (étape 3) ; {Calcul reproduit | Contesté | Indéterminé} ; {Aucun | Contrôle automatique | numéro de contribution} — le numéro étant celui affiché sur le site citoyen si une contribution existe déjà pour le dossier (« Aucun » sinon) ; {Complète | Partielle | Insuffisante}.
 
 Définitions de ces métadonnées :
+- **Résultat calcul** — « Calcul reproduit » quand un TOTAL ANNOUNCÉ par la source existe et que le recalcul retombe dessus ; « Indéterminé » quand le recalcul arithmétique est effectué mais qu'AUCUNE valeur officielle agrégée n'est fournie à comparer (cas d'une mission qui ne transmet qu'une liste de lignes) ; « Contesté » quand le chiffre contredit la source ou une contribution déposée. Ne jamais confondre somme arithmétique recalculée et rapprochement confirmé par la source.
 - **Complétude dossier** — Complète : toutes les données du dossier sont fournies ou obtenues (lignes partenaires, dates, avenants éventuels, paiements si publics). Partielle : données principales présentes mais avenants, paiements ou historique manquants. Insuffisante : blocage empêchant le calcul lui-même.
 - **Résultat calcul « Contesté »** : le chiffre recalculé contredit le chiffre annoncé par la source ou par une contribution déjà déposée sur la fiche.
 - **« Contrôle automatique »** : vérification machine préalable du dossier par une brique ou un script avant dépôt (numéro de contribution alors affiché).
-- Étape 0 (contrôle d'accès aux sources) : ses traces vivent dans la section Sources du rapport — URLs complètes et dates réelles de consultation. Étape 2 (explications ordinaires) : son issue se dit dans Conclusion (explication retenue ou question ouverte) et dans Pertinence et limites (hypothèses écartées).
+- Étape 0 (contrôle d'accès aux sources) : ses traces vivent dans la section Sources du rapport — URLs complètes et dates réelles de consultation. Étape 2 (explications ordinaires) : son issue se dit dans Conclusion (explication retenue ou question ouverte) et dans Pertinence et limites — où les HUIT causes de l'étape 2 sont reprises sous un petit tableau (cause | oui/non/inconnu | référence), prouvant qu'aucune n'a été sautée.
 
 ---
 
@@ -339,6 +355,6 @@ Cette sous-section décrit le workflow tel qu'il est pratiqué ; elle n'est pas 
 
 - **Finalité** : vérification citoyenne ponctuelle de subventions européennes publiées. Le skill ne collecte pas directement de données personnelles ; il lit des sources officielles publiques et des contributions déjà publiées sur la plateforme.
 - **Données traitées** : montants, dates, noms d'organismes issus de fiches CORDIS et d'exports instantanés, identifiants de projet, textes de missions et contributions déposées. Le cas échéant, noms d'organisations seulement — jamais de personne physique (règle éthique 2).
-- **Conservation** : copies locales horodatées (instantanés datés), conservées puis écartées en quarantaine avec manifeste quand on les remplace — pratique de l'auteur de ce skill, pas une obligation de la plateforme ; côté tiers, rien au-delà de ce que la plateforme publie d'elle-même.
+- **Conservation** : copies locales horodatées (instantanés datés), conservées puis écartées en quarantaine avec manifeste quand on les remplace — pratique de l'auteur de ce skill, pas une obligation de la plateforme. Ces copies sont LIMITÉES aux champs nécessaires à l'analyse, expurgées des données personnelles non pertinentes qu'elles pourraient contenir, avec durée de conservation définie et procédure de suppression connue ; côté tiers, rien au-delà de ce que la plateforme publie d'elle-même.
 - **Base juridique et nature de cette note** : traitement grand public de données publiques, déclaration de workflow — pas un avis juridique. Une revue juridique courte reste recommandée avant tout déploiement en production sur une plateforme tierce.
 - **Médiation et modération** : une contribution se retire ou se corrige par son auteur ; signalement auprès de la plateforme puis, si nécessaire, du helpdesk CORDIS ; les anomalies signalées passent par la file de modération du site, avec pièces à l'appui et décision explicite de l'utilisateur averti.
