@@ -2,7 +2,7 @@
 
 **Licence :** CC BY 4.0 (hors libellés et schémas tiers cités)  
 **Auteur :** COMPAGNON pour Fabrice, basé sur les travaux communautaires Transparence Europe  
-**Version :** 1.1.06 — 30 décembre 2026  
+**Version :** 1.1.07 — 30 décembre 2026  
 
 ---
 
@@ -20,7 +20,7 @@ Mais reste indépendant vis-à-vis modèle/système/interface. Simple document M
 
 ## Pourquoi ce skill ?
 
-Même dossier CORDIS, même modèle IA → formulations prompt différentes = conclusions divergentes parfois radicalement opposées (« anomalie » vs « rien d'anormal »). Ce skill fournit cadre structuré favorisant cohérence et reproductibilité d'un audit citoyen, sans accusation infondée ni extrapolation hasardeuse.
+Même dossier CORDIS, même modèle IA → formulations prompt différentes = conclusions divergentes parfois radicalement opposées (« anomalie » vs « rien d'anormal »). Ce skill fournit un cadre structuré favorisant la cohérence et la reproductibilité d'un audit citoyen, sans accusation infondée ni extrapolation hasardeuse.
 
 Principe fondateur : **« Une anomalie n'est pas une fraude »** — écarts administratifs souvent explicables par des causes ordinaires (avenants, cofinancements, synchronisations entre bases…).
 
@@ -71,6 +71,8 @@ Pour workflows batch scriptés : charger SKILL.md comme system prompt et passer 
 | Règles éthiques absolues | Jamais inventer/ne nommer personnes physiques/déduire faute absence données/montrer calculs étape par étape… |
 | Placeholders d'entrée | Variables {...} à renseigner pour un dossier |
 | Workflow optionnel plateforme TE | Strictement optionnel : prise mission/dépôt si combinaison site citoyen demandée |
+| Limites explicites des moteurs et des entrées | Ce que le skill sait faire, ce qu'il ne sait pas faire ; données sensibles et médiation |
+| Mode contre-expertise | Deuxième lecture autonome d'un avis déjà publié ; règle de gradation du tiers aux pièces non rouvertes |
 
 Détails complets dans `SKILL.md`.
 
