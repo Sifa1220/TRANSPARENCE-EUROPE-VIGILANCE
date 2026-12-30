@@ -1,0 +1,29 @@
+# Contribuer
+
+Trois fichiers vivent à la racine : `SKILL.md` (la méthodologie complète), `README.md`
+(le mode d'emploi), `LICENSE` (CC BY 4.0 avec exception tiers et attribution demandée).
+
+## Voies de contribution
+
+- **Issue** : correction factuelle, source morte, pièce manquante, divergence de calcul —
+  avec l'identifiant de projet concerné et la référence précise (fiche CORDIS, ligne d'export).
+- **Pull request** : amélioration de la méthode, extension du gabarit, clarification d'étape.
+
+## Règles de fond (celles du skill, valables pour ses contributeurs)
+
+1. Jamais inventer source, date, chiffre ou citation. Absence de donnée ≠ zéro implicite.
+2. Organismes publics uniquement, tels qu'ils figurent dans les sources officielles ; aucune
+   personne physique nommée, même quand un contact figure sur la fiche publique.
+3. Données d'entrée strictement publiques : fiches CORDIS, exports instantanés, missions de la
+   plateforme Transparence Europe. Aucun secret, nom d'employeur, nom de client ni dossier privé
+   dans une entrée comme dans un corps déposé.
+4. Toute sortie destinée à publication passe une relecture (douane de texte) avant envoi.
+5. Relecture avant push : comparer octet à octet les copies retéléchées depuis le lien brut
+   contre les originaux ; consigner les empreintes.
+6. Limites de formulaire respectées telles qu'affichées par la plateforme au moment du dépôt.
+
+## Licence
+
+Contributions sous CC BY 4.0, attribution de l'auteur conservée ; les libellés d'interopérabilité
+reproduits pour la plateforme et les bases CORDIS / FTS restent la propriété de leurs auteurs
+respectifs (voir l'exception dans `LICENSE`).
