@@ -1,6 +1,6 @@
 # SKILL — Vérification citoyenne de subventions européennes (CORDIS / FTS)
 
-**Version :** 1.1.03 — 30 décembre 2026  
+**Version :** 1.1.04 — 30 décembre 2026  
 **Licence :** CC BY 4.0 (sauf mentions tierces citées dans le texte)  
 **Auteur :** COMPAGNON pour Fabrice, basé sur travaux communautaires Transparence Europe  
 **Site pour lequel ce skill a été fait :** https://transparence-europe.encouragingskylark16.chatgpt.site — site citoyen de vérification des subventions UE ; la méthodologie reste autonome, l'usage du site (missions, dépôt d'analyses) est décrit en fin de fichier et optionnel.  
@@ -69,7 +69,9 @@ Distinguer strictement quatre catégories financières qui NE SE MÉLANGENT PAS 
 | Contributions nettes partenaires | Somme des parts individuelles | Σ netEcContribution lignes organization.csv |
 | Paiements effectifs | Versements réellement réalisés | Colonne Commitment consumed amount FTS |
 
-Pour les montants FTS marqués estimés, employer la langue « consommé estimé au snapshot » et dater le snapshot. Un verdict confirmé ou reproduit exige un écart NUL après recalcul exact ; un montant estimé ne confirme rien à lui seul.
+Pour les montants FTS marqués estimés, employer la langue « consommé estimé au snapshot » et dater le snapshot. Un résultat « Calcul reproduit » exige un écart nul ENTRE LE CHIFFRE ANNONCÉ par la source et LE CHIFFRE RECALCULÉ depuis les lignes brutes — pas un écart plafond/somme, qui peut être réel et justifié ; un montant estimé ne confirme rien à lui seul.
+
+Compter les entités liées (groupes, tiers liés, co-entreprises) ainsi : chaque ligne CSV est additionnée UNE fois même quand une même entreprise y figure en plusieurs lignes ; le groupe est signalé séparément dans le rapport (nom du groupe, somme du groupe, nombre de ses lignes) ; distinguer toujours le NOMBRE DE LIGNES du NOMBRE D'ORGANISMES DISTINCTS.
 
 ⚠️ **Attention pièges courants :**
 - Un plafond non entièrement réparti ≠ argent manquant
@@ -120,6 +122,13 @@ Ajouter TOUJOURS un **niveau confiance global** justifié en une phrase claire :
 - **Moyenne** si éléments partiellement concordants mais lacunes résiduelles identifiées assumées
 - **Faible** si pièce décisive manque ou contradictions irréductibles entre sources officielles également crédibles
 
+Arbre rapide pour choisir le code depuis un écart chiffré :
+- Pièce décisive introuvable, inaccessible ou illisible → E.
+- Cause ordinaire documentée formellement (avenant, sortie de partenaire datée et chiffrée, pièce rouverte et vérifiée) → B.
+- Cause plausible mais non démontrable avec les sources actuelles — y compris l'explication d'un tiers approuvé dont les pièces n'ont pas été rouvertes dans la passe → C.
+- Contradiction précise persistante entre sources officielles également crédibles après rapprochement → D.
+- Aucun écart, tous les faits concordent → A.
+
 ⚠️ Jamais extrapoler « absence données = faute » ni « divergence = fraude ». Ces qualifications excèdent totalement le périmètre vérification citoyenne factuelle.
 
 ---
@@ -143,6 +152,8 @@ Pourcentage plafond = (551 151,25 / 3 924 195) × 100 ≈ 14,04 %
 Nombre lignes organisme considérées = 6, dont une à contribution nulle (le terme à 0 de la somme)
 Source lignes : organization.csv export CORDIS, lignes 23612–23617 [1]
 ```
+
+Dans le rapport déposé, ce calcul s'écrit EN LIGNES SIMPLES (le gabarit Markdown du rapport ne contient pas de bloc de code) — l'exemple ci-dessus montre seulement la mise en forme attendue des lignes.
 
 Python local recommandé pour vérifications arithmétiques indépendantes si environnement disponible :
 ```bash
@@ -203,11 +214,17 @@ Intégration automatisée : passer ces valeurs dans le MESSAGE utilisateur aprè
 
 Le gabarit de sortie emploie des champs entre accolades qui ne sont pas des entrées : {A|B|C|D|E} = code du constat (étape 3) ; {Calcul reproduit | Contesté | Indéterminé} ; {Aucun | Contrôle automatique | numéro de contribution} — le numéro étant celui affiché sur le site citoyen si une contribution existe déjà pour le dossier (« Aucun » sinon) ; {Complète | Partielle | Insuffisante}.
 
+Définitions de ces métadonnées :
+- **Complétude dossier** — Complète : toutes les données du dossier sont fournies ou obtenues (lignes partenaires, dates, avenants éventuels, paiements si publics). Partielle : données principales présentes mais avenants, paiements ou historique manquants. Insuffisante : blocage empchant le calcul lui-même.
+- **Résultat calcul « Contesté »** : le chiffre recalculé contredit une contribution déjà déposée sur la fiche.
+- **« Contrôle automatique »** : vérification machine préalable du dossier par une brique ou un script avant dépôt (numéro de contribution alors affiché).
+- Étape 0 (contrôle d'accès aux sources) : ses traces vivent dans la section Sources du rapport — URLs complètes et dates réelles de consultation. Étape 2 (explications ordinaires) : son issue se dit dans Conclusion (explication retenue ou question ouverte) et dans Pertinence et limites (hypothèses écartées).
+
 ---
 
 ## Formatage sortie standard
 
-Réponse structurée Markdown UTF-8 français par défaut (sauf demande explicite langue autre). Cible de longueur : moins de 3 500 caractères, liens compris (borne dure observée côté site citoyen : ~3 900) — sauf spécification contraire de l'utilisateur. Sur consortium nombreux (> 15 bénéficiaires), détailler les principaux contributeurs et agréger le reste avec la plage de lignes CSV, pour rester sous la cible.
+Réponse structurée Markdown UTF-8 français par défaut (sauf demande explicite langue autre). Deux livrables à distinguer : le **rapport complet** (traçabilité intégrale des étapes 1 à 6, pas de borne dure) et la **version à déposer** sur la plateforme quand elle borne la saisie (~3 900 caractères observés côté site citoyen ; cible rédactionnelle moins de 3 500 liens compris). Quand les deux sont demandés : produire le rapport complet, puis en tirer une version déposée qui conserve verdict, écart chiffré, causes retenues et réserves essentielles — jamais l'inverse. Sur consortium nombreux (> 15 bénéficiaires), détailler les principaux contributeurs et agréger le reste avec la plage de lignes CSV, pour rester sous la cible.
 
 Structure minimale requise :
 ```markdown
@@ -270,6 +287,29 @@ Ces trois protections bornent ce que la méthodologie peut affirmer, quel que so
 
 ---
 
+## Mode contre-expertise (analyse d'un avis déjà publié)
+
+Ce mode ne dépend PAS du workflow optionnel plateforme : il se joue avec les seules données
+fournies ou accessibles, sans outils ni navigation. Déclencheur : une analyse ou un avis existe
+déjà sur le dossier (nôtre ou celui d'un tiers) et on demande une deuxième lecture.
+
+Procédure :
+1. Reprendre le calcul depuis l'étape 1 de façon INDÉPENDANTE (ne pas partir du verdict de l'autre).
+2. Opposer les conclusions : mêmes chiffres ou pas ? Même cause ou pas ?
+3. Argumenter chaque divergence avec les preuves manquantes assumées (jamais effacer l'écart).
+4. Grader la controverse avec l'arbre de l'étape 3, règle spéciale : une explication citée par un
+   tiers approuvé mais dont les pièces n'ont pas été rouvertes dans la passe donne au mieux **C**
+   (question ouverte) avec ses réserves nommées — jamais B ; B exige que la pièce décisive ait été
+   rouverte, datée et vérifiée ici.
+5. Signaler ce qui voyage obligatoirement avec la note : montants du tiers non revérifiés si les
+   pièces n'ont pas été rouvertes, distinction écart/second sujet, « aucune perte revendiquée »
+   le cas échéant, et la nature estimée des chiffres de consommation.
+
+Un rapport produit dans ce mode porte la mention « contre-expertise » et conserve le gabarit
+standard complet.
+
+---
+
 ## Workflow opérationnel plateforme Transparence Europe *(optionnel)*
 
 Suivre cette section uniquement si la vérification est combinée avec le site citoyen https://transparence-europe.encouragingskylark16.chatgpt.site pour des prises de mission formalisées ou des dépôts d'analyses. Elle suppose un navigateur actif ; une IA sans outils peut l'ignorer sans rien perdre de la méthodologie.
@@ -298,6 +338,6 @@ Cette sous-section décrit le workflow tel qu'il est pratiqué ; elle n'est pas 
 
 - **Finalité** : vérification citoyenne ponctuelle de subventions européennes publiées. Le skill ne collecte pas directement de données personnelles ; il lit des sources officielles publiques et des contributions déjà publiées sur la plateforme.
 - **Données traitées** : montants, dates, noms d'organismes issus de fiches CORDIS et d'exports instantanés, identifiants de projet, textes de missions et contributions déposées. Le cas échéant, noms d'organisations seulement — jamais de personne physique (règle éthique 2).
-- **Conservation** : copies locales horodatées (instantanés datés), purgées en quarantaine avec manifeste ; côté tiers, rien au-delà de ce que la plateforme publie d'elle-même.
+- **Conservation** : copies locales horodatées (instantanés datés), conservées puis écartées en quarantaine avec manifeste quand on les remplace — pratique de l'auteur de ce skill, pas une obligation de la plateforme ; côté tiers, rien au-delà de ce que la plateforme publie d'elle-même.
 - **Base juridique et nature de cette note** : traitement grand public de données publiques, déclaration de workflow — pas un avis juridique. Une revue juridique courte reste recommandée avant tout déploiement en production sur une plateforme tierce.
 - **Médiation et modération** : une contribution se retire ou se corrige par son auteur ; signalement auprès de la plateforme puis, si nécessaire, du helpdesk CORDIS ; les anomalies signalées passent par la file de modération du site, avec pièces à l'appui et décision explicite de l'utilisateur averti.
