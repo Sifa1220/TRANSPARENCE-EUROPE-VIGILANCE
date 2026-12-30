@@ -14,11 +14,11 @@ Cinq fichiers vivent à la racine : `SKILL.md` (la méthodologie complète), `RE
 2. Organismes publics uniquement, tels qu'ils figurent dans les sources officielles ; aucune
    personne physique nommée, même quand un contact figure sur la fiche publique.
 3. Données d'entrée strictement publiques : fiches CORDIS, exports instantanés, missions de la
-   plateforme Transparence Europe. Aucun secret, nom d'employeur, nom de client ni dossier privé
-   dans une entrée comme dans un corps déposé.
-4. Toute sortie destinée à publication passe une relecture (douane de texte) avant envoi.
-5. Relecture avant push (mainteneur) : comparer octet à octet les copies retéléchargées depuis
-   le lien brut contre les originaux et consigner les empreintes ; pour une Pull Request externe,
+   plateforme Transparence Europe. Aucune donnée privée ou sensible dans une entrée comme dans
+   un corps déposé.
+4. Toute sortie destinée à publication passe une relecture de conformité avant envoi.
+5. Vérification recommandée avant push : comparer les copies retéléchargées depuis le lien brut
+   contre les originaux (comparaison octet à octet ou empreintes) ; pour une Pull Request externe,
    décrire les fichiers modifiés et les sections visées.
 6. Limites de formulaire respectées telles qu'affichées par la plateforme au moment du dépôt.
 

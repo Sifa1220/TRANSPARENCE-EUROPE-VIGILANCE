@@ -14,10 +14,13 @@ https://creativecommons.org/licenses/by/4.0/
 
 ## Exception tiers
 
-Les libellés d'interface et schémas de citation reproduits pour l'interopérabilité avec la
-plateforme Transparence Europe et les bases CORDIS / FTS de la Commission européenne restent
-la propriété de leurs auteurs respectifs ; ils sont cités à seule fin d'identification et ne
-sont pas couverts par la CC BY 4.0.
+Les fichiers de ce dépôt (`SKILL.md`, `README.md` et suivants) sont intégralement couverts par la
+CC BY 4.0 : un réutilisateur peut les redistribuer ou les adapter tels quels, attribution conservée.
+Deux catégories d'éléments tiers y sont cités à seule fin d'identification et restent soumis aux
+droits de leurs auteurs respectifs : les libellés d'interface du formulaire de la plateforme
+Transparence Europe (par exemple « Déposer une réponse », « Signaler une anomalie ») et les noms
+de champs techniques des bases CORDIS / FTS (par exemple ecMaxContribution, totalCost,
+contentUpdateDate).
 
 ## Attribution demandée
 

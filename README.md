@@ -1,8 +1,8 @@
-# Vérification citoyenne subventions UE — Skill universel
+# Vérification citoyenne des subventions UE — Skill universel
 
 **Licence :** CC BY 4.0 (hors libellés et schémas tiers cités)  
 **Auteur :** COMPAGNON pour Fabrice, basé sur les travaux communautaires Transparence Europe  
-**Version :** 1.1.07 — 30 décembre 2026  
+**Version :** 1.2.0 — 30 décembre 2026
 
 ---
 
@@ -85,7 +85,7 @@ Détails complets dans `SKILL.md`.
 Utilisateur colle SKILL.md puis ajoute :
 > « Analyse projet CORDIS 101083409 Micro-Bio-CHP [source : fiche CORDIS 101083409 et organization.csv lignes 23612–23617 jointes ci-dessous] : plafond 3 924 195 €, somme des contributions nettes observées 3 373 043,75 €, écart 551 151,25 € (≈ 14 % du plafond). »
 
-L'IA suit alors méthodologie complète produisant rapport conforme standard format exigé niveau confiance justifié sources datées références précises.
+L'IA suit alors la méthodologie complète et produit un rapport conforme au format exigé : niveau de confiance justifié, sources datées, références précises.
 
 ### Contre-expertise collaborative
 
@@ -99,7 +99,22 @@ Script Python/Node.js en boucle sur une liste d'identifiants de projets : charge
 
 ## Contributions bienvenues
 
-Ce skill est librement adaptable, améliorable et redistribuable sous les mêmes conditions : licence CC BY 4.0, attribution de l'auteur conservée, mentions tierces citées respectées. Le gabarit de sortie et l'exemple chiffré sont des adaptations pédagogiques des travaux cités ; les libellés d'interopérabilité suivent le formulaire public du site Transparence Europe (hors licence CC BY pour ces libellés tiers). Ce document ne reproduit aucun prompt original du site.
+Ce skill est librement adaptable, améliorable et redistribuable sous les mêmes conditions : licence CC BY 4.0, attribution de l'auteur conservée, mentions tierces citées respectées. Le gabarit de sortie et l'exemple chiffré sont des adaptations pédagogiques des travaux cités ; les libellés d'interopérabilité suivent le formulaire public du site Transparence Europe et restent soumis aux droits de leurs auteurs (voir `NOTICE.md`). Ce document ne reproduit aucun prompt original du site.
 Suggestions, corrections et extensions sont bienvenues via issues ou pull requests, selon les modalités du dépôt d'hébergement retenu.
 
-À la racine : `LICENSE` porte le texte juridique complet de la CC BY 4.0 (identification automatique par GitHub) ; `NOTICE.md` précise la portée du dépôt, l'exception tiers et l'attribution demandée ; `CONTRIBUTING.md` détaille les voies de contribution, les règles de fond et la relecture octet à octet avant push.
+À la racine : `LICENSE` porte le texte juridique complet de la CC BY 4.0 (identification automatique par GitHub) ; `NOTICE.md` précise la portée du dépôt, l'exception tiers et l'attribution demandée ; `CONTRIBUTING.md` détaille les voies de contribution, les règles de fond et la vérification recommandée avant push.
+
+---
+
+## Historique des versions
+
+- **1.2.0 — 30 décembre 2026** : règles issues de trois vérifications réelles sur dossiers vrais (lecture de tableaux PDF en mise en page préservée, diagnostic « photo figée », levier d'empreinte croisée optionnel, contrat de sortie imposé par mission, bloc conditionnel à huit libellés CORDIS avec exemption nommée, contrôle qualité avant remise) ; revue externe multicerveaux avant publication.
+- **1.1.x — 30 décembre 2026** : itérations du matin (nomination du site citoyen dans le gabarit, retrait de fragments anglais infiltrés, fusion d'une revue externe).
+
+La version courante fait foi ; les précédentes restent lisibles dans l'historique git du dépôt.
+
+---
+
+## English summary (non-normative)
+
+This repository hosts a portable verification methodology ("skill") for checking European Union grant data (CORDIS / FTS) with any AI assistant — CLI, browser or API. The French `SKILL.md` is the single normative reference; modern AI models execute it without loss even when the project inputs are in English. To use it, copy the full text of `SKILL.md` into your assistant as a system prompt, then provide the project data. An English mirror may one day be provided; until then the French version prevails in case of any discrepancy. Questions and corrections are welcome through GitHub issues.

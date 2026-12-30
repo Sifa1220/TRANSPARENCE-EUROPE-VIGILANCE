@@ -1,9 +1,9 @@
 # SKILL — Vérification citoyenne de subventions européennes (CORDIS / FTS)
 
-**Version :** 1.1.07 — 30 décembre 2026  
+**Version :** 1.2.0 — 30 décembre 2026  
 **Licence :** CC BY 4.0 (sauf mentions tierces citées dans le texte)  
 **Auteur :** COMPAGNON pour Fabrice, basé sur travaux communautaires Transparence Europe  
-**Site pour lequel ce skill a été fait :** https://transparence-europe.encouragingskylark16.chatgpt.site — site citoyen de vérification des subventions UE ; la méthodologie reste autonome, l'usage du site (missions, dépôt d'analyses) est décrit en fin de fichier et optionnel.  
+**Site pour lequel ce skill a été fait :** https://transparence-europe.encouragingskylark16.chatgpt.site (prototype communautaire hébergé sur un sous-domaine tiers) — site citoyen de vérification des subventions UE ; la méthodologie reste autonome, l'usage du site (missions, dépôt d'analyses) est décrit en fin de fichier et optionnel.  
 **Sources d'inspiration :** github.com/sanderdewijs/transparence-europe-prompt-test ; github.com/xbattlax/codex-transparence-europe  
 **Partage :** libre, adaptation permise avec attribution
 
@@ -40,7 +40,7 @@ Avant toute analyse :
 1. Examiner chaque source primaire fournie ou identifiée — URL consultée via un outil, fichier joint, OU extrait/tableau officiel collé par l'utilisateur dans la conversation (une source fournie dans le message vaut extrait primaire fourni non rouvert ou donnée retranscrite — voir point 2 ; une IA sans navigation web n'a pas besoin d'« ouvrir » les URLs elle-même).
 2. Qualifier CHAQUE source dans l'un de ces trois états — jamais un seul mot « accessible » :
    - **Source primaire consultée** : ouverte et relue ici (outil de navigation, fichier joint original).
-   - **Extrait primaire fourni, non rouvert** : citation ou tableau officiel collé dans la conversation dont l'original n'a pas été réouvert dans la passe.
+   - **Extrait primaire fourni, non rouvert** : citation ou tableau officiel collé dans la conversation dont l'original n'a pas été réouvert pendant l'analyse.
    - **Données retranscrites par l'utilisateur** : synthèse recopiée d'une source non identifiée, provenance non authentifiée — valeur d'entrée de calcul, PAS pièce justificative.
 3. Documenter pour chacune : **consultée / extrait fourni non rouvert / retranscrite**, plus les deux modes d'échec qui sortent de ces trois états : **inaccessible / illisible**.
 4. Si aucune matière n'est fournie sous aucune de ces formes → répondre uniquement « ACCÈS INSUFFISANT » en listant les sources manquantes. Des données seulement retranscrites suffisent à un calcul, portées avec la réserve « provenance non authentifiée » inscrite au rapport. Ne jamais travailler de mémoire ni supposer.
@@ -87,9 +87,15 @@ Compter les entités liées (groupes, tiers liés, co-entreprises) ainsi : chaqu
 
 **Lecture des exports CSV CORDIS :** le séparateur de colonnes est le point-virgule et la décimale est la VIRGULE. La cellule « 171920071,33 » vaut 171 920 071,33 €. Lire cette virgule comme un séparateur de milliers multiplie les montants par 10 ou 100 et fabrique de faux écarts. Avant tout calcul, identifier le séparateur et la convention décimale du fichier ; ne jamais remplacer aveuglément la virgule par un point. Certains exports utilisent le point comme décimale : inspecter toujours l'en-tête et un échantillon numérique avant tout calcul.
 
+**Lecture des tableaux dans les PDF :** extraire en préservant la mise en page (ex. pdftotext -layout si un outil d'extraction est disponible) avant de lire toute valeur tabulaire ; l'extraction linéaire brute mélange les colonnes et fabrique de fausses lectures. Replacer chaque valeur sur la ligne du tableau dont elle provient avant tout calcul ; un tableau collé linéairement sans alignement vérifiable doit être déclaré illisible pour tout calcul plutôt que deviné.
+
 **Piège des pays associés :** au titre d'Horizon Europe, un partenaire de Royaume-Uni, Suisse ou autre pays associé peut avoir une contribution UE nulle tout en participant techniquement (financé par garantie nationale) — ce n'est pas une exclusion.
 
 **Rapprochement CORDIS–FTS :** rapprocher deux bases seulement sur Project ID exact, ou nom complet normalisé ET montant concordant à ±0,5 % près ; sinon marquer « non identifié ». Jamais sur le nom seul. Croiser plusieurs millésimes FTS quand le projet traverse des années ; certains avenants ne figurent que dans le portail Funding & Tenders, pas dans CORDIS.
+
+**Diagnostic « photo figée » :** avant toute conclusion sur l'état final d'un dossier, comparer l'horodatage de contenu disponible (contentUpdateDate côté CORDIS, millésime du snapshot côté FTS) à la dernière date connue du projet (fin de projet prévue, dernier avenant), sur toutes les lignes : un horodatage uniformément ancien alors que le projet court encore signifie que la photo est figée — réallocations et avenants mi-projet deviennent invisibles ; champ absent ou hétérogène → fraîcheur indéterminée, à déclarer comme telle. Nommer cette limite dans « Pertinence et limites » du rapport (renvoi vers l'étape 2, cause 8 « Désynchronisation ou cache obsolète »), plutôt que la découvrir après coup.
+
+**Levier d'empreinte croisée (optionnel — si la source est la plateforme Transparence Europe) :** quand celle-ci affiche près de ses indicateurs de statut du dossier une empreinte de jeu de données, la comparer au sha256 de l'export officiel téléchargé frais : une concordance établit que le fichier source sous-jacent est identique octet par octet à cet export — les agrégats affichés par la plateforme restent à recalculer depuis les lignes brutes, l'empreinte ne les prouve pas eux-mêmes. La sémantique d'un champ non documenté reste une interprétation, jamais un fait établi.
 
 ---
 
@@ -235,7 +241,7 @@ Le gabarit de sortie emploie des champs entre accolades qui ne sont pas des entr
 Définitions de ces métadonnées :
 - **Résultat calcul** — « Calcul reproduit » quand un TOTAL ANNONCÉ par la source existe et que le recalcul retombe dessus (tolérance d'arrondi acceptée comme nulle jusqu'à 0,01 € par ligne additionnée) ; « Indéterminé » quand le recalcul arithmétique est effectué mais qu'AUCUNE valeur officielle agrégée n'est fournie à comparer (cas d'une mission qui ne transmet qu'une liste de lignes) ; « Contesté » quand le chiffre contredit la source OU une contribution déposée — si les deux critères coexistent, porter « Contesté » et nommer lequel fait foi. Ne jamais confondre somme arithmétique recalculée et rapprochement confirmé par la source.
 - **Complétude dossier** — Complète : toutes les données du dossier sont fournies ou obtenues (lignes partenaires, dates, avenants éventuels, paiements si publics). Partielle : données principales présentes mais avenants, paiements ou historique manquants. Insuffisante : blocage empêchant le calcul lui-même.
-- **« Contrôle automatique »** : vérification machine préalable du dossier par une brique ou un script avant dépôt (numéro de contribution alors affiché).
+- **« Contrôle automatique »** : vérification machine préalable du dossier par un outil automatisé avant dépôt (numéro de contribution alors affiché).
 - **Mention « contre-expertise »** : portée en tête du rapport (ligne de titre) lorsque le mode contre-expertise est joué.
 - Étape 0 (contrôle d'accès aux sources) : ses traces vivent dans la section Sources du rapport — URLs complètes et dates réelles de consultation. Étape 2 (explications ordinaires) : son issue se dit dans Conclusion (explication retenue ou question ouverte) et dans Pertinence et limites — où les HUIT causes de l'étape 2 sont reprises sous un petit tableau (cause | oui/non/inconnu | référence), prouvant qu'aucune n'a été sautée.
 
@@ -243,7 +249,7 @@ Définitions de ces métadonnées :
 
 ## Formatage sortie standard
 
-Réponse structurée Markdown UTF-8 français par défaut (sauf demande explicite langue autre). Deux livrables à distinguer : le **rapport complet** (traçabilité intégrale des étapes 1 à 6, pas de borne dure) et la **version à déposer** sur la plateforme quand elle borne la saisie (~3 900 caractères observés côté site citoyen ; cible rédactionnelle moins de 3 500 liens compris). Quand les deux sont demandés : produire le rapport complet, puis en tirer une version déposée qui conserve verdict, écart chiffré, causes retenues et réserves essentielles — jamais l'inverse. Le tableau des huit causes figure intégralement dans le rapport complet ; il se condense en lignes courtes dans la version déposée quand la borne le commande. Sur consortium nombreux (> 15 bénéficiaires), détailler les principaux contributeurs et agréger le reste avec la plage de lignes CSV, pour rester sous la cible.
+Réponse structurée Markdown UTF-8 français par défaut (sauf demande explicite langue autre). Deux livrables à distinguer : le **rapport complet** (traçabilité intégrale des étapes 1 à 6, pas de borne dure) et la **version à déposer** sur la plateforme quand elle borne la saisie (~3 900 caractères observés côté site citoyen ; cible rédactionnelle moins de 3 500 liens compris). Quand les deux sont demandés : produire le rapport complet, puis en tirer une version déposée qui conserve verdict, écart chiffré, causes retenues et réserves essentielles — jamais l'inverse. Le tableau des huit causes figure intégralement dans le rapport complet ; il se condense en lignes courtes dans la version déposée quand la borne le commande. Sur consortium nombreux (> 15 bénéficiaires), détailler les principaux contributeurs et agréger le reste avec la plage de lignes CSV, pour rester sous la cible. Deux plans à ne pas confondre : ORDRE DE LIVRAISON — le rapport complet d'abord, la version déposée ensuite, jamais l'inverse ; PLAIN DE RÉDACTION — rédiger chaque livrable au plus court d'abord, puis l'étendre seulement si la place le permet. Distinguer aussi la borne de saisie de la plateforme (technique et dure : au-delà, le dépôt est tronqué ou refusé — elle prime) de la cible rédactionnelle interne de 3 500 caractères (souple). Quand une mission impose son propre nom de fichier et sa propre borne, produire aussi cette version-là en plus du rapport complet standard ; n'écrire un fichier nommé que depuis un environnement disposant d'un accès disque, sinon livrer le texte tel quel dans la réponse.
 
 Structure minimale requise :
 ```markdown
@@ -260,7 +266,7 @@ Structure minimale requise :
 {Nature du constat + degré de confiance justifié en deux phrases maximum}
 
 ## Financement et calcul
-{Champs financiers extraits étape 1, bénéficiaires liste complète, avenants recherchés/trouvés/non, calcul transparent étape 4, références sources [n] dates consultation AAAA-MM-JJ}
+{Si convention CORDIS : ouvrir par les huit lignes du bloc conditionnel ci-dessous, qui remplacent la reprise narrative de ces champs. Puis champs financiers extraits étape 1, bénéficiaires liste complète, avenants recherchés/trouvés/non, calcul transparent étape 4, références sources [n] dates consultation AAAA-MM-JJ}
 
 ## Objectifs et résultats (si applicable périmètre technique)
 {Livrable promis échéance, résultat vérifié preuve accessible/inaccessible/confidentiel, lien conventionnel explicite ou limite assumée}
@@ -275,12 +281,18 @@ Structure minimale requise :
 [3] {URL HTTPS tertiaire optionnelle}
 ```
 
+**Bloc conditionnel « convention CORDIS » :** si le dossier vérifié EST une convention de subvention CORDIS (et non un projet d'infrastructure ou un autre schéma), ouvrir « Financement et calcul » par huit lignes de forme `Libellé : valeur`, chacune sur sa ligne, sans puce ni gras, dans cet ordre : Convention ; Plafond UE ; Coût total ; Coordinateur ; Pays du coordinateur ; Début ; Fin ; Statut. Valeurs : montants exacts en euros avec toutes leurs décimales et le symbole € (sans arrondi) ; nom officiel de l'organisme ; pays avec le code tel qu'affiché par la source officielle (conserver EL/UK si c'est ce que rend CORDIS plutôt que convertir en GR/GB sans le dire) ; dates AAAA-MM-JJ ; statut repris de la source telle quelle — jeu attendu SIGNED / CLOSED / TERMINATED, mais si la fiche affiche un autre libellé (y compris sa version française), le citer verbatim et signaler qu'il sort du jeu prévu ; « Non disponible » pour toute information réellement manquante. Exemple de ligne valide : `Coordinateur : Nom officiel de l'organisme`. Correspondance des champs sources à garder sous les yeux : Plafond UE = ecMaxContribution ; Coût total = totalCost. Ces huit lignes OUVRENT la section : elles remplacent la reprise narrative des mêmes champs ailleurs dans « Financement et calcul », pour éviter la double saisie. Les renvois [n] et dates de consultation se groupent UNE fois après le bloc, sur des lignes distinctes des valeurs contrôlées. Dans la version déposée bornée, conserver le bloc complet si la borne le permet ; sinon réduire aux lignes essentielles (Convention, Plafond UE, Coût total, Statut) en nommant la troncature. Si le dossier n'est pas une convention CORDIS, ce bloc ne s'applique pas : l'ouverture de « Pertinence et limites » porte alors la phrase « Hors convention CORDIS : bloc des huit lignes non applicable ({schéma du dossier}) ».
+
 Règles de formatage strictes :
 - Titres de rubriques commençant exactement par deux dièses suivis d'une seule espace (`## `)
 - Champs métadonnées débutant `- ` tiret ASCII simple espace valeur
 - Ni puces •, ni astérisques *, ni gras, ni bloc de code délimité dans le corps du rapport.
 - Renvois sources [n] placés sur des lignes distinctes, aux valeurs contrôlées, facilitant la relecture humaine.
 - Dates réelles consultation pas placeholders génériques type « date inconnue » sauf impossibilité avérée documentée
+
+## Contrôle qualité avant remise
+
+Avant commit ou dépôt de tout livrable rédigé en session longue, dans un environnement disposant d'un shell : relire au disque et passer un grep mécanique de fragments suspects sur chaque fichier — mots anglais isolés HORS le vocabulaire contrôlé cité par les sources (les noms de champs comme contentUpdateDate ou ecMaxContribution, les statuts officiels SIGNED/CLOSED/TERMINATED et les colonnes citées littéralement ne sont jamais des scories), traces d'auto-correction restées dans le texte, doublons de caractères. Sans shell (navigateur, API) : le même motif se joue en relecture visuelle ligne à ligne. Corriger au disque ou dans la réponse, jamais en régénérant plus de texte. La dérive générationnelle s'installe dans les rédactions longues quel que soit le moteur ; le filet ne vaut que joué systématiquement.
 
 ---
 
@@ -302,7 +314,7 @@ Règles de formatage strictes :
 Ces trois protections bornent ce que la méthodologie peut affirmer, quel que soit le moteur qui la porte.
 
 1. **Moteurs — locaux comme cloud.** Une analyse ne conclut que depuis les sources datées qu'elle a consultées. Authentifier une capture archivée, consulter des versements réels ou des coûts acceptés sont des gestes séparés, à nommer dans la note ; sans eux, toute conclusion qui les dépasserait tombe en « Indéterminé » avec la pièce manquante nommée. Un modèle local n'hérite d'aucune autorité supplémentaire : il est borné par ses mêmes sources horodatées.
-2. **Entrées — données strictement publiques.** Fiches CORDIS, exports instantanés, missions de la plateforme Transparence Europe. Jamais de nom d'employeur, de client, de secret ou de dossier privé dans une entrée comme dans un corps déposé ; toute sortie destinée à publication passe une douane de texte avant envoi (relecture de conformité et d'anonymisation).
+2. **Entrées — données strictement publiques.** Fiches CORDIS, exports instantanés, missions de la plateforme Transparence Europe. Aucune donnée privée ou sensible, dans une entrée comme dans un corps déposé ; toute sortie destinée à publication est relue (conformité, anonymisation) avant envoi.
 3. **Verdicts gradués bornés aux sources datées.** Les instantanés vieillissent et la plateforme évolue : recomparer avant chaque dépôt, et déclarer la date de chaque source consultée dans la note.
 
 ---
@@ -318,7 +330,7 @@ Procédure :
 2. Opposer les conclusions : mêmes chiffres ou pas ? Même cause ou pas ?
 3. Argumenter chaque divergence avec les preuves manquantes assumées (jamais effacer l'écart).
 4. Grader la controverse avec l'arbre de l'étape 3, règle spéciale : une explication citée par un
-   tiers approuvé mais dont les pièces n'ont pas été rouvertes dans la passe donne au mieux **C**
+   tiers approuvé mais dont les pièces n'ont pas été rouvertes pendant cette analyse donne au mieux **C**
    (question ouverte) avec ses réserves nommées — jamais B ; B exige que la pièce décisive ait été
    rouverte, datée et vérifiée ici.
 5. Signaler ce qui voyage obligatoirement avec la note : montants du tiers non revérifiés si les
@@ -352,12 +364,12 @@ Le site propose d'envoyer chaque mission à un assistant différent et de compar
 5. Relire numéro, catégorie, texte complet et sources avant d'envoyer une seule fois ; en cas de doute, consulter la page de statut du dossier plutôt que renvoyer — l'absence de preuve de rejet est un signal d'incertitude à rendre transparent.
 6. Comprendre les statuts : une contribution publiée porte sa date, la mention « Modéré », sa catégorie et son verdict ; ne déclarer une publication effective qu'après observation de la contribution publique accessible sur la page du projet.
 
-### Finalité, conservation et médiation *(revue éditoriale du 30/12/2026)*
+### Finalité, conservation et médiation
 
 Cette sous-section décrit le workflow tel qu'il est pratiqué ; elle n'est pas un avis juridique.
 
 - **Finalité** : vérification citoyenne ponctuelle de subventions européennes publiées. Le skill ne collecte pas directement de données personnelles ; il lit des sources officielles publiques et des contributions déjà publiées sur la plateforme.
 - **Données traitées** : montants, dates, noms d'organismes issus de fiches CORDIS et d'exports instantanés, identifiants de projet, textes de missions et contributions déposées. Le cas échéant, noms d'organisations seulement — jamais de personne physique (règle éthique 2).
-- **Conservation** : copies locales horodatées (instantanés datés), conservées puis écartées en quarantaine avec manifeste quand on les remplace — pratique de l'auteur de ce skill, pas une obligation de la plateforme. Ces copies sont LIMITÉES aux champs nécessaires à l'analyse, expurgées des données personnelles non pertinentes qu'elles pourraient contenir, avec durée de conservation par défaut de 90 jours glissants depuis le remplacement du snapshot et procédure d'écartement en quarantaine puis purge au-delà de cette durée, manifeste conservé ; côté tiers, rien au-delà de ce que la plateforme publie d'elle-même.
+- **Conservation** : des copies locales horodatées (instantanés datés) peuvent être conservées puis écartées quand une version plus récente les remplace — c'est au choix de chacun que ce skill n'impose aucune durée de conservation. Ces copies doivent rester LIMITÉES aux champs nécessaires à l'analyse, expurgées des données personnelles non pertinentes qu'elles pourraient contenir ; côté tiers, rien au-delà de ce que la plateforme publie d'elle-même.
 - **Base juridique et nature de cette note** : traitement grand public de données publiques, déclaration de workflow — pas un avis juridique. Une revue juridique courte reste recommandée avant tout déploiement en production sur une plateforme tierce.
 - **Médiation et modération** : une contribution se retire ou se corrige par son auteur ; signalement auprès de la plateforme puis, si nécessaire, du helpdesk CORDIS ; les anomalies signalées passent par la file de modération du site, avec pièces à l'appui et décision explicite de l'utilisateur averti.
