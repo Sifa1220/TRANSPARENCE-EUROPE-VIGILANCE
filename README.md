@@ -2,7 +2,7 @@
 
 **Licence :** CC BY 4.0 (hors libellés et schémas tiers cités)  
 **Auteur :** COMPAGNON pour Fabrice, basé sur les travaux communautaires Transparence Europe  
-**Version :** 1.1.04 — 30 décembre 2026  
+**Version :** 1.1.05 — 30 décembre 2026  
 
 ---
 
@@ -67,7 +67,7 @@ Pour workflows batch scriptés : charger SKILL.md comme system prompt et passer 
 | Objectif | Cadre général vérification neutre non accusatoire |
 | Principe fondateur | Anomalie ≠ fraude distinction cruciale |
 | Étapes 0 à 6 | Contrôle accès → faits traçables → explications ordinaires → avis gradué confiance → calculs transparents → rapprochements objectifs/livrables → pertinence limites alternatives |
-| Formatage sortie | Standard markdown UTF-8 < 3500 caractères liens compris structure fixe requise |
+| Formatage sortie | Rapport complet sans borne dure ; version à déposer < 3 500 caractères liens compris, structure fixe requise |
 | Règles éthiques absolues | Jamais inventer/ne nommer personnes physiques/déduire faute absence données/montrer calculs étape par étape… |
 | Placeholders d'entrée | Variables {...} à renseigner pour un dossier |
 | Workflow optionnel plateforme TE | Strictement optionnel : prise mission/dépôt si combinaison site citoyen demandée |
