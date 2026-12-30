@@ -17,8 +17,9 @@ Cinq fichiers vivent à la racine : `SKILL.md` (la méthodologie complète), `RE
    plateforme Transparence Europe. Aucun secret, nom d'employeur, nom de client ni dossier privé
    dans une entrée comme dans un corps déposé.
 4. Toute sortie destinée à publication passe une relecture (douane de texte) avant envoi.
-5. Relecture avant push : comparer octet à octet les copies retéléchées depuis le lien brut
-   contre les originaux ; consigner les empreintes.
+5. Relecture avant push (mainteneur) : comparer octet à octet les copies retéléchargées depuis
+   le lien brut contre les originaux et consigner les empreintes ; pour une Pull Request externe,
+   décrire les fichiers modifiés et les sections visées.
 6. Limites de formulaire respectées telles qu'affichées par la plateforme au moment du dépôt.
 
 ## Licence
