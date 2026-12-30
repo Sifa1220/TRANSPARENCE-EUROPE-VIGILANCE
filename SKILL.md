@@ -1,8 +1,9 @@
 # SKILL — Vérification citoyenne de subventions européennes (CORDIS / FTS)
 
-**Version :** 1.0 — 30 décembre 2026  
+**Version :** 1.1 — 30 décembre 2026  
 **Licence :** CC BY 4.0 (sauf mentions tierces citées dans le texte)  
 **Auteur :** COMPAGNON pour Fabrice, basé sur travaux communautaires Transparence Europe  
+**Site pour lequel ce skill a été fait :** https://transparence-europe.encouragingskylark16.chatgpt.site — site citoyen de vérification des subventions UE ; la méthodologie reste autonome, l'usage du site (missions, dépôt d'analyses) est décrit en fin de fichier et optionnel.  
 **Sources d'inspiration :** github.com/sanderdewijs/transparence-europe-prompt-test ; github.com/xbattlax/codex-transparence-europe  
 **Partage :** libre, adaptation permise avec attribution
 
@@ -200,13 +201,13 @@ Intégration automatisée : passer ces valeurs dans le MESSAGE utilisateur aprè
 
 ### Champs de sortie du gabarit
 
-Le gabarit de sortie emploie des champs entre accolades qui ne sont pas des entrées : {A|B|C|D|E} = code du constat (étape 3) ; {Calcul reproduit | Contesté | Indéterminé} ; {Aucun | Contrôle automatique | numéro de contribution} — le numéro étant celui affiché sur la plateforme citizen si une contribution existe déjà pour le dossier (« Aucun » sinon) ; {Complète | Partielle | Insuffisante}.
+Le gabarit de sortie emploie des champs entre accolades qui ne sont pas des entrées : {A|B|C|D|E} = code du constat (étape 3) ; {Calcul reproduit | Contesté | Indéterminé} ; {Aucun | Contrôle automatique | numéro de contribution} — le numéro étant celui affiché sur le site citoyen si une contribution existe déjà pour le dossier (« Aucun » sinon) ; {Complète | Partielle | Insuffisante}.
 
 ---
 
 ## Formatage sortie standard
 
-Réponse structurée Markdown UTF-8 français par défaut (sauf demande explicite langue autre). Cible de longueur : moins de 3 500 caractères, liens compris (borne dure observée côté plateforme citizen : ~3 900) — sauf spécification contraire de l'utilisateur. Sur consortium nombreux (> 15 bénéficiaires), détailler les principaux contributeurs et agréger le reste avec la plage de lignes CSV, pour rester sous la cible.
+Réponse structurée Markdown UTF-8 français par défaut (sauf demande explicite langue autre). Cible de longueur : moins de 3 500 caractères, liens compris (borne dure observée côté site citoyen : ~3 900) — sauf spécification contraire de l'utilisateur. Sur consortium nombreux (> 15 bénéficiaires), détailler les principaux contributeurs et agréger le reste avec la plage de lignes CSV, pour rester sous la cible.
 
 Structure minimale requise :
 ```markdown
