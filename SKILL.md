@@ -1,6 +1,6 @@
 # SKILL — Vérification citoyenne de subventions européennes (CORDIS / FTS)
 
-**Version :** 1.1.06 — 30 décembre 2026  
+**Version :** 1.1.07 — 30 décembre 2026  
 **Licence :** CC BY 4.0 (sauf mentions tierces citées dans le texte)  
 **Auteur :** COMPAGNON pour Fabrice, basé sur travaux communautaires Transparence Europe  
 **Site pour lequel ce skill a été fait :** https://transparence-europe.encouragingskylark16.chatgpt.site — site citoyen de vérification des subventions UE ; la méthodologie reste autonome, l'usage du site (missions, dépôt d'analyses) est décrit en fin de fichier et optionnel.  
@@ -37,13 +37,13 @@ L'objectif est de **distinguer fait établi, calcul reproduit, hypothèse plausi
 ### Étape 0 — Contrôle d'accès aux sources primaires
 
 Avant toute analyse :
-1. Examiner chaque source primaire fournie ou identifiée — URL consultée via un outil, fichier joint, OU extrait/tableau officiel collé par l'utilisateur dans la conversation (une source fournie dans le message vaut source accessible ; une IA sans navigation web n'a pas besoin d'« ouvrir » les URLs elle-même).
+1. Examiner chaque source primaire fournie ou identifiée — URL consultée via un outil, fichier joint, OU extrait/tableau officiel collé par l'utilisateur dans la conversation (une source fournie dans le message vaut extrait primaire fourni non rouvert ou donnée retranscrite — voir point 2 ; une IA sans navigation web n'a pas besoin d'« ouvrir » les URLs elle-même).
 2. Qualifier CHAQUE source dans l'un de ces trois états — jamais un seul mot « accessible » :
    - **Source primaire consultée** : ouverte et relue ici (outil de navigation, fichier joint original).
    - **Extrait primaire fourni, non rouvert** : citation ou tableau officiel collé dans la conversation dont l'original n'a pas été réouvert dans la passe.
    - **Données retranscrites par l'utilisateur** : synthèse recopiée d'une source non identifiée, provenance non authentifiée — valeur d'entrée de calcul, PAS pièce justificative.
-3. Documenter pour chacune : **consultée / extrait fourni non rouvert / retranscrite / inaccessible / illisible**.
-4. Si aucune source primaire ni aucun extrait traçable n'est fourni ou accessible → répondre uniquement « ACCÈS INSUFFISANT » en listant les sources manquantes. Ne jamais travailler de mémoire ni supposer.
+3. Documenter pour chacune : **consultée / extrait fourni non rouvert / retranscrite**, plus les deux modes d'échec qui sortent de ces trois états : **inaccessible / illisible**.
+4. Si aucune matière n'est fournie sous aucune de ces formes → répondre uniquement « ACCÈS INSUFFISANT » en listant les sources manquantes. Des données seulement retranscrites suffisent à un calcul, portées avec la réserve « provenance non authentifiée » inscrite au rapport. Ne jamais travailler de mémoire ni supposer.
 
 Sources primaires typiques pour projets UE H2020/Horizon Europe :
 - Fiche projet CORDIS : `https://cordis.europa.eu/project/id/{NUMERO_PROJET}/fr` (+ variantes `/reporting/fr`, `/results/fr`)
@@ -71,7 +71,7 @@ Distinguer strictement quatre catégories financières qui NE SE MÉLANGENT PAS 
 | Plafond engagement UE | Montant maximal contractuel | ecMaxContribution = 3 924 195 € |
 | Coût total projet | Budget global déclaré | Total Cost ≠ plafond nécessairement |
 | Contributions nettes partenaires | Somme des parts individuelles | Σ netEcContribution lignes organization.csv |
-| Paiements effectifs | Versements réellement réalisés | Colonne Commitment consumed amount FTS |
+| Consommations d'engagements | Montants consommés — consommation estimée figée au snapshot, ni engagement initial ni versement payé | Colonne « Commitments consumed amount » FTS |
 
 Précision terminologique FTS : la colonne « Commitments consumed amount » mesure la CONSOMMATION estimée d'un engagement (estimation DG GMS figée au snapshot annuel) — ni le montant engagé initial, ni un versement bancaire effectivement payé. Nommer toujours le champ exact de la source pour chaque montant cité, et ne jamais lire une consommation estimée comme un paiement vérifié.
 
@@ -107,7 +107,7 @@ Liste principale d'explications ordinaires (administratives ou erreurs de donné
 7. **Différence définitions techniques** entre sources — ecContribution = contribution brute (incluant les montants reversés à des tiers), netEcContribution = part nette conservée par le bénéficiaire, ecMaxContribution = plafond total du projet
 8. **Désynchronisation ou cache obsolète** côté plateforme tierce elle-même (cache ancien, mise à jour partielle)
 
-Si AUCUNE de ces explications ne trouve de preuve tangible → passer étape suivante avec prudence accrue. Si au moins une confirmée par pièce officielle datée → privilégier cette lecture administrative plutôt que conclusion d'anomalie.
+Si AUCUNE de ces explications ne trouve de preuve tangible → passer étape suivante avec prudence accrue. Si au moins une confirmée par pièce officielle datée → privilégier cette lecture administrative plutôt que conclusion d'anomalie. Dans le rapport, ces huit causes sont reprises sous tableau court (cause | oui/non/inconnu | référence) dans « Pertinence et limites ».
 
 ---
 
@@ -128,6 +128,17 @@ Ajouter TOUJOURS un **niveau confiance global** justifié en une phrase claire :
 - **Moyenne** si éléments partiellement concordants mais lacunes résiduelles identifiées assumées
 - **Faible** si pièce décisive manque ou contradictions irréductibles entre sources officielles également crédibles
 
+Nuance sur la NATURE des écarts (à lire AVANT de choisir un code) : une différence entre le PLAFOND
+MAXIMAL ecMaxContribution et la somme des contributions nettes n'est PAS en elle-même une anomalie
+ni une contradiction — un plafond peut simplement ne pas avoir vocation à être intégralement réparti
+ou consommé. Distinguer trois choses distinctes : (a) plafond vs somme des lignes (écart de structure
+possible, cause administrative ordinaire souvent) ; (b) total annoncé par une source vs ce même total
+recalculé depuis ses propres lignes (le seul vrai test de reproduction) ; (c) explication plausible
+mais non démontrée. Le code C se réserve à une véritable question de rapprochement non résolue —
+pas à un plafond partiellement réparti présenté comme anomalie. Quand le seul constat est un plafond
+non intégralement réparti sans total annoncé en désaccord ni contradiction entre sources, conclure A
+avec la mention de nature structurelle et la confiance qui va avec les pièces.
+
 Arbre rapide pour choisir le code depuis un écart chiffré — lire dans l'ordre, s'arrêter à la
 première ligne qui s'applique :
 - Pièce indispensable au calcul lui-même (montants, lignes partenaires) introuvable, inaccessible ou illisible → E.
@@ -135,15 +146,6 @@ première ligne qui s'applique :
 - Cause ordinaire documentée formellement (avenant, sortie de partenaire datée et chiffrée, pièce rouverte et vérifiée) → B.
 - Contradiction précise persistante entre sources officielles également crédibles après rapprochement → D.
 - Tout autre écart, dont une cause plausible non démontrée ou l'explication d'un tiers aux pièces non rouvertes → C.
-
-Nuance sur la NATURE des écarts (à lire avant de choisir un code) : une différence entre le PLAFOND
-MAXIMAL ecMaxContribution et la somme des contributions nettes n'est PAS en elle-même une anomalie
-ni une contradiction — un plafond peut simplement ne pas avoir vocation à être intégralement réparti
-ou consommé. Distinguer trois choses distinctes : (a) plafond vs somme des lignes (écart de structure
-possible, cause administrative ordinaire souvent) ; (b) total annoncé par une source vs ce même total
-recalculé depuis ses propres lignes (le seul vrai test de reproduction) ; (c) explication plausible
-mais non démontrée. Le code C se réserve à une véritable question de rapprochement non résolue —
-pas à un plafond partiellement réparti égréné comme anomalie.
 
 ⚠️ Jamais extrapoler « absence données = faute » ni « divergence = fraude ». Ces qualifications excèdent totalement le périmètre vérification citoyenne factuelle.
 
@@ -190,7 +192,7 @@ Quand le dossier concerne évaluation performance technique/scientifique (pas se
 4. Vérifier lien explicite entre production constatée et engagement conventionnel correspondant
 5. Distinguer clairement quatre statuts possibles :
    - Résultat documenté publiquement accessible
-   - Échéance future atteinte/non encore arrivée terme
+   - Échéance atteinte ou terme non encore arrivé
    - Confidentialité attestée empêchant diffusion publique même si réalisé
    - Pièce introuvable malgré recherches raisonnables effectuées
 
@@ -231,17 +233,17 @@ Intégration automatisée : passer ces valeurs dans le MESSAGE utilisateur aprè
 Le gabarit de sortie emploie des champs entre accolades qui ne sont pas des entrées : {A|B|C|D|E} = code du constat (étape 3) ; {Calcul reproduit | Contesté | Indéterminé} ; {Aucun | Contrôle automatique | numéro de contribution} — le numéro étant celui affiché sur le site citoyen si une contribution existe déjà pour le dossier (« Aucun » sinon) ; {Complète | Partielle | Insuffisante}.
 
 Définitions de ces métadonnées :
-- **Résultat calcul** — « Calcul reproduit » quand un TOTAL ANNOUNCÉ par la source existe et que le recalcul retombe dessus ; « Indéterminé » quand le recalcul arithmétique est effectué mais qu'AUCUNE valeur officielle agrégée n'est fournie à comparer (cas d'une mission qui ne transmet qu'une liste de lignes) ; « Contesté » quand le chiffre contredit la source ou une contribution déposée. Ne jamais confondre somme arithmétique recalculée et rapprochement confirmé par la source.
+- **Résultat calcul** — « Calcul reproduit » quand un TOTAL ANNONCÉ par la source existe et que le recalcul retombe dessus (tolérance d'arrondi acceptée comme nulle jusqu'à 0,01 € par ligne additionnée) ; « Indéterminé » quand le recalcul arithmétique est effectué mais qu'AUCUNE valeur officielle agrégée n'est fournie à comparer (cas d'une mission qui ne transmet qu'une liste de lignes) ; « Contesté » quand le chiffre contredit la source OU une contribution déposée — si les deux critères coexistent, porter « Contesté » et nommer lequel fait foi. Ne jamais confondre somme arithmétique recalculée et rapprochement confirmé par la source.
 - **Complétude dossier** — Complète : toutes les données du dossier sont fournies ou obtenues (lignes partenaires, dates, avenants éventuels, paiements si publics). Partielle : données principales présentes mais avenants, paiements ou historique manquants. Insuffisante : blocage empêchant le calcul lui-même.
-- **Résultat calcul « Contesté »** : le chiffre recalculé contredit le chiffre annoncé par la source ou par une contribution déjà déposée sur la fiche.
 - **« Contrôle automatique »** : vérification machine préalable du dossier par une brique ou un script avant dépôt (numéro de contribution alors affiché).
+- **Mention « contre-expertise »** : portée en tête du rapport (ligne de titre) lorsque le mode contre-expertise est joué.
 - Étape 0 (contrôle d'accès aux sources) : ses traces vivent dans la section Sources du rapport — URLs complètes et dates réelles de consultation. Étape 2 (explications ordinaires) : son issue se dit dans Conclusion (explication retenue ou question ouverte) et dans Pertinence et limites — où les HUIT causes de l'étape 2 sont reprises sous un petit tableau (cause | oui/non/inconnu | référence), prouvant qu'aucune n'a été sautée.
 
 ---
 
 ## Formatage sortie standard
 
-Réponse structurée Markdown UTF-8 français par défaut (sauf demande explicite langue autre). Deux livrables à distinguer : le **rapport complet** (traçabilité intégrale des étapes 1 à 6, pas de borne dure) et la **version à déposer** sur la plateforme quand elle borne la saisie (~3 900 caractères observés côté site citoyen ; cible rédactionnelle moins de 3 500 liens compris). Quand les deux sont demandés : produire le rapport complet, puis en tirer une version déposée qui conserve verdict, écart chiffré, causes retenues et réserves essentielles — jamais l'inverse. Sur consortium nombreux (> 15 bénéficiaires), détailler les principaux contributeurs et agréger le reste avec la plage de lignes CSV, pour rester sous la cible.
+Réponse structurée Markdown UTF-8 français par défaut (sauf demande explicite langue autre). Deux livrables à distinguer : le **rapport complet** (traçabilité intégrale des étapes 1 à 6, pas de borne dure) et la **version à déposer** sur la plateforme quand elle borne la saisie (~3 900 caractères observés côté site citoyen ; cible rédactionnelle moins de 3 500 liens compris). Quand les deux sont demandés : produire le rapport complet, puis en tirer une version déposée qui conserve verdict, écart chiffré, causes retenues et réserves essentielles — jamais l'inverse. Le tableau des huit causes figure intégralement dans le rapport complet ; il se condense en lignes courtes dans la version déposée quand la borne le commande. Sur consortium nombreux (> 15 bénéficiaires), détailler les principaux contributeurs et agréger le reste avec la plage de lignes CSV, pour rester sous la cible.
 
 Structure minimale requise :
 ```markdown
@@ -265,10 +267,11 @@ Structure minimale requise :
 
 ## Pertinence et limites
 {Limites de l'analyse factuelle : explications alternatives (étape 6), preuves contraires possibles, informations manquantes listées, conditions de révision du verdict}
+{Tableau court des huit causes ordinaires de l'étape 2 — cause | oui/non/inconnu | référence — prouve qu'aucune n'a été sautée ; se condense en lignes courtes dans la version déposée quand la borne le commande}
 
 ## Sources
-[1] {URL HTTPS principale source décisive}
-[2] {URL HTTPS secondaire ou « Non utilisée » si seulement une consultée effectivement}
+[1] {URL HTTPS principale source décisive — ou fichier joint / extrait collé — avec statut (consultée / extrait fourni non rouvert / retranscrite) et date réelle de consultation}
+[2] {URL HTTPS secondaire ou « Non utilisée » si seulement une consultée effectivement — même champ statut + date}
 [3] {URL HTTPS tertiaire optionnelle}
 ```
 
@@ -299,7 +302,7 @@ Règles de formatage strictes :
 Ces trois protections bornent ce que la méthodologie peut affirmer, quel que soit le moteur qui la porte.
 
 1. **Moteurs — locaux comme cloud.** Une analyse ne conclut que depuis les sources datées qu'elle a consultées. Authentifier une capture archivée, consulter des versements réels ou des coûts acceptés sont des gestes séparés, à nommer dans la note ; sans eux, toute conclusion qui les dépasserait tombe en « Indéterminé » avec la pièce manquante nommée. Un modèle local n'hérite d'aucune autorité supplémentaire : il est borné par ses mêmes sources horodatées.
-2. **Entrées — données strictement publiques.** Fiches CORDIS, exports instantanés, missions de la plateforme Transparence Europe. Jamais de nom d'employeur, de client, de secret ou de dossier privé dans une entrée comme dans un corps déposé ; toute sortie destinée à publication passe une douane de texte avant envoi.
+2. **Entrées — données strictement publiques.** Fiches CORDIS, exports instantanés, missions de la plateforme Transparence Europe. Jamais de nom d'employeur, de client, de secret ou de dossier privé dans une entrée comme dans un corps déposé ; toute sortie destinée à publication passe une douane de texte avant envoi (relecture de conformité et d'anonymisation).
 3. **Verdicts gradués bornés aux sources datées.** Les instantanés vieillissent et la plateforme évolue : recomparer avant chaque dépôt, et déclarer la date de chaque source consultée dans la note.
 
 ---
@@ -355,6 +358,6 @@ Cette sous-section décrit le workflow tel qu'il est pratiqué ; elle n'est pas 
 
 - **Finalité** : vérification citoyenne ponctuelle de subventions européennes publiées. Le skill ne collecte pas directement de données personnelles ; il lit des sources officielles publiques et des contributions déjà publiées sur la plateforme.
 - **Données traitées** : montants, dates, noms d'organismes issus de fiches CORDIS et d'exports instantanés, identifiants de projet, textes de missions et contributions déposées. Le cas échéant, noms d'organisations seulement — jamais de personne physique (règle éthique 2).
-- **Conservation** : copies locales horodatées (instantanés datés), conservées puis écartées en quarantaine avec manifeste quand on les remplace — pratique de l'auteur de ce skill, pas une obligation de la plateforme. Ces copies sont LIMITÉES aux champs nécessaires à l'analyse, expurgées des données personnelles non pertinentes qu'elles pourraient contenir, avec durée de conservation définie et procédure de suppression connue ; côté tiers, rien au-delà de ce que la plateforme publie d'elle-même.
+- **Conservation** : copies locales horodatées (instantanés datés), conservées puis écartées en quarantaine avec manifeste quand on les remplace — pratique de l'auteur de ce skill, pas une obligation de la plateforme. Ces copies sont LIMITÉES aux champs nécessaires à l'analyse, expurgées des données personnelles non pertinentes qu'elles pourraient contenir, avec durée de conservation par défaut de 90 jours glissants depuis le remplacement du snapshot et procédure d'écartement en quarantaine puis purge au-delà de cette durée, manifeste conservé ; côté tiers, rien au-delà de ce que la plateforme publie d'elle-même.
 - **Base juridique et nature de cette note** : traitement grand public de données publiques, déclaration de workflow — pas un avis juridique. Une revue juridique courte reste recommandée avant tout déploiement en production sur une plateforme tierce.
 - **Médiation et modération** : une contribution se retire ou se corrige par son auteur ; signalement auprès de la plateforme puis, si nécessaire, du helpdesk CORDIS ; les anomalies signalées passent par la file de modération du site, avec pièces à l'appui et décision explicite de l'utilisateur averti.
