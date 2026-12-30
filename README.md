@@ -2,7 +2,7 @@
 
 **Licence :** CC BY 4.0 (hors libellés et schémas tiers cités)  
 **Auteur :** COMPAGNON pour Fabrice, basé sur les travaux communautaires Transparence Europe  
-**Version :** 1.1.05 — 30 décembre 2026  
+**Version :** 1.1.06 — 30 décembre 2026  
 
 ---
 
@@ -20,7 +20,7 @@ Mais reste indépendant vis-à-vis modèle/système/interface. Simple document M
 
 ## Pourquoi ce skill ?
 
-Même dossier CORDIS, même modèle IA → formulations prompt différentes = conclusions divergentes parfois radicalement opposées (« anomalie » vs « rien d'anormal »). Ce skill fournit cadre structuré garantissant cohérence et reproductibilité d'un audit citoyen, sans accusation infondée ni extrapolation hasardeuse.
+Même dossier CORDIS, même modèle IA → formulations prompt différentes = conclusions divergentes parfois radicalement opposées (« anomalie » vs « rien d'anormal »). Ce skill fournit cadre structuré favorisant cohérence et reproductibilité d'un audit citoyen, sans accusation infondée ni extrapolation hasardeuse.
 
 Principe fondateur : **« Une anomalie n'est pas une fraude »** — écarts administratifs souvent explicables par des causes ordinaires (avenants, cofinancements, synchronisations entre bases…).
 
