@@ -1,7 +1,6 @@
 # Contribuer
 
-Trois fichiers vivent à la racine : `SKILL.md` (la méthodologie complète), `README.md`
-(le mode d'emploi), `LICENSE` (CC BY 4.0 avec exception tiers et attribution demandée).
+Cinq fichiers vivent à la racine : `SKILL.md` (la méthodologie complète), `README.md` (le mode d'emploi), `LICENSE` (le texte juridique complet CC BY 4.0, identifié automatiquement par GitHub), `NOTICE.md` (portée du dépôt, exception tiers, attribution demandée), `CONTRIBUTING.md` (ce fichier).
 
 ## Voies de contribution
 
@@ -26,4 +25,4 @@ Trois fichiers vivent à la racine : `SKILL.md` (la méthodologie complète), `R
 
 Contributions sous CC BY 4.0, attribution de l'auteur conservée ; les libellés d'interopérabilité
 reproduits pour la plateforme et les bases CORDIS / FTS restent la propriété de leurs auteurs
-respectifs (voir l'exception dans `LICENSE`).
+respectifs (voir l'exception dans `NOTICE.md`).
