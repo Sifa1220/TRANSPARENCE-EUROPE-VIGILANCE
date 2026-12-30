@@ -99,3 +99,5 @@ Script Python/Node.js en boucle sur une liste d'identifiants de projets : charge
 
 Ce skill est librement adaptable, améliorable et redistribuable sous les mêmes conditions : licence CC BY 4.0, attribution de l'auteur conservée, mentions tierces citées respectées. Le gabarit de sortie et l'exemple chiffré sont des adaptations pédagogiques des travaux cités ; les libellés d'interopérabilité suivent le formulaire public du site Transparence Europe (hors licence CC BY pour ces libellés tiers). Ce document ne reproduit aucun prompt original du site.
 Suggestions, corrections et extensions sont bienvenues via issues ou pull requests, selon les modalités du dépôt d'hébergement retenu.
+
+Le fichier `LICENSE` à la racine porte la licence complète avec ses exceptions et l'attribution demandée ; `CONTRIBUTING.md` détaille les voies de contribution, les règles de fond et la relecture octet à octet avant push.
