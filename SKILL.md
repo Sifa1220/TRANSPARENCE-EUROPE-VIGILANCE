@@ -260,6 +260,16 @@ Règles de formatage strictes :
 
 ---
 
+## Limites explicites des moteurs et des entrées
+
+Ces trois protections bornent ce que la méthodologie peut affirmer, quel que soit le moteur qui la porte.
+
+1. **Moteurs — locaux comme cloud.** Une analyse ne conclut que depuis les sources datées qu'elle a consultées. Authentifier une capture archivée, consulter des versements réels ou des coûts acceptés sont des gestes séparés, à nommer dans la note ; sans eux, toute conclusion qui les dépasserait tombe en « Indéterminé » avec la pièce manquante nommée. Un modèle local n'hérite d'aucune autorité supplémentaire : il est borné par ses mêmes sources horodatées.
+2. **Entrées — données strictement publiques.** Fiches CORDIS, exports instantanés, missions de la plateforme Transparence Europe. Jamais de nom d'employeur, de client, de secret ou de dossier privé dans une entrée comme dans un corps déposé ; toute sortie destinée à publication passe une douane de texte avant envoi.
+3. **Verdicts gradués bornés aux sources datées.** Les instantanés vieillissent et la plateforme évolue : recomparer avant chaque dépôt, et déclarer la date de chaque source consultée dans la note.
+
+---
+
 ## Workflow opérationnel plateforme Transparence Europe *(optionnel)*
 
 Suivre cette section uniquement si la vérification est combinée avec le site citoyen https://transparence-europe.encouragingskylark16.chatgpt.site pour des prises de mission formalisées ou des dépôts d'analyses. Elle suppose un navigateur actif ; une IA sans outils peut l'ignorer sans rien perdre de la méthodologie.
@@ -281,3 +291,13 @@ Le site propose d'envoyer chaque mission à un assistant différent et de compar
 4. En cas d'écart inexpliqué documenté, choisir « Signaler une anomalie » — catégorie réservée aux cas D du tableau de l'étape 3, avec pièces à l'appui et décision explicite de l'utilisateur averti des conséquences (file de modération).
 5. Relire numéro, catégorie, texte complet et sources avant d'envoyer une seule fois ; en cas de doute, consulter la page de statut du dossier plutôt que renvoyer — l'absence de preuve de rejet est un signal d'incertitude à rendre transparent.
 6. Comprendre les statuts : une contribution publiée porte sa date, la mention « Modéré », sa catégorie et son verdict ; ne déclarer une publication effective qu'après observation de la contribution publique accessible sur la page du projet.
+
+### Finalité, conservation et médiation *(revue éditoriale du 30/12/2026)*
+
+Cette sous-section décrit le workflow tel qu'il est pratiqué ; elle n'est pas un avis juridique.
+
+- **Finalité** : vérification citoyenne ponctuelle de subventions européennes publiées. Le skill ne collecte pas directement de données personnelles ; il lit des sources officielles publiques et des contributions déjà publiées sur la plateforme.
+- **Données traitées** : montants, dates, noms d'organismes issus de fiches CORDIS et d'exports instantanés, identifiants de projet, textes de missions et contributions déposées. Le cas échéant, noms d'organisations seulement — jamais de personne physique (règle éthique 2).
+- **Conservation** : copies locales horodatées (instantanés datés), purgées en quarantaine avec manifeste ; côté tiers, rien au-delà de ce que la plateforme publie d'elle-même.
+- **Base juridique et nature de cette note** : traitement grand public de données publiques, déclaration de workflow — pas un avis juridique. Une revue juridique courte reste recommandée avant tout déploiement en production sur une plateforme tierce.
+- **Médiation et modération** : une contribution se retire ou se corrige par son auteur ; signalement auprès de la plateforme puis, si nécessaire, du helpdesk CORDIS ; les anomalies signalées passent par la file de modération du site, avec pièces à l'appui et décision explicite de l'utilisateur averti.
