@@ -1,0 +1,101 @@
+# Vérification citoyenne subventions UE — Skill universel
+
+**Licence :** CC BY 4.0 (hors libellés et schémas tiers cités)  
+**Auteur :** COMPAGNON pour Fabrice, basé sur les travaux communautaires Transparence Europe  
+**Version :** 1.0 — 30 décembre 2026  
+
+---
+
+## Qu'est-ce que c'est ?
+
+Un **skill méthodologique portable** pour vérifier rigoureusement des données publiques relatives aux subventions européennes (CORDIS/FTS) en utilisant n'importe quelle IA : Codex/Claude/Gemini/Grok/modèles locaux, sous Linux/macOS/Windows via CLI/web/API.
+
+Ce skill synthétise deux ressources clés :
+- Test comparatif de prompts : github.com/sanderdewijs/transparence-europe-prompt-test
+- Workflow navigateur : github.com/xbattlax/codex-transparence-europe  
+
+Mais reste indépendant vis-à-vis modèle/système/interface. Simple document Markdown auto-suffisant.
+
+---
+
+## Pourquoi ce skill ?
+
+Même dossier CORDIS, même modèle IA → formulations prompt différentes = conclusions divergentes parfois radicalement opposées (« anomalie » vs « rien d'anormal »). Ce skill fournit cadre structuré garantissant cohérence et reproductibilité d'un audit citoyen, sans accusation infondée ni extrapolation hasardeuse.
+
+Principe fondateur : **« Une anomalie n'est pas une fraude »** — écarts administratifs souvent explicables par des causes ordinaires (avenants, cofinancements, synchronisations entre bases…).
+
+---
+
+## Comment l'utiliser ?
+
+### Méthode directe (copier-coller)
+
+1. Ouvrir le fichier `SKILL.md`
+2. Copier intégralement son contenu texte brut
+3. Le coller comme instruction système / prompt initial dans votre interface IA favorite
+4. Ajouter les données du projet spécifique après les instructions complètes
+5. Laisser l'IA appliquer la méthodologie en étapes 0 à 6 décrites dans SKILL.md.
+
+Le collage ne demande aucune installation ; en revanche, vérifier les sources elles-mêmes exige un accès web ou des extraits fournis dans la conversation.
+
+### Via URL raw GitHub (si hébergé publiquement)
+
+```bash
+# macOS
+curl -sL "https://raw.githubusercontent.com/<compte>/<depot>/main/SKILL.md" | pbcopy
+# Linux (X11)
+curl -sL "https://raw.githubusercontent.com/<compte>/<depot>/main/SKILL.md" | xclip -selection clipboard
+# Linux (Wayland)
+curl -sL "https://raw.githubusercontent.com/<compte>/<depot>/main/SKILL.md" | wl-copy
+# Windows PowerShell
+curl.exe -sL "https://raw.githubusercontent.com/<compte>/<depot>/main/SKILL.md" | Set-Clipboard
+```
+Remplacer <compte> et <depot> par ceux du dépôt retenu ; l'option -sL suit les redirections GitHub.
+
+Puis coller contexte conversation courante agent IA actif.
+
+### Intégration pipeline automatisé
+
+Pour workflows batch scriptés : charger SKILL.md comme system prompt et passer les valeurs des placeholders ({NUMERO_PROJET}, {NOM_PROJET_COMPLET}, {AAAA-MM-JJ}, {nom_version_ia}) dans le MESSAGE utilisateur, plutôt que de remplacer les accolades directement dans le fichier.
+
+---
+
+## Contenu principal
+
+| Section | Description |
+|---------|-------------|
+| Objectif | Cadre général vérification neutre non accusatoire |
+| Principe fondateur | Anomalie ≠ fraude distinction cruciale |
+| Étapes 0 à 6 | Contrôle accès → faits traçables → explications ordinaires → avis gradué confiance → calculs transparents → rapprochements objectifs/livrables → pertinence limites alternatives |
+| Formatage sortie | Standard markdown UTF-8 < 3500 caractères liens compris structure fixe requise |
+| Règles éthiques absolues | Jamais inventer/ne nommer personnes physiques/déduire faute absence données/montrer calculs étape par étape… |
+| Placeholders d'entrée | Variables {...} à renseigner pour un dossier |
+| Workflow optionnel plateforme TE | Strictement optionnel : prise mission/dépôt si combinaison site citoyen demandée |
+
+Détails complets dans `SKILL.md`.
+
+---
+
+## Exemples concrets utilisation
+
+### Cas simple analyse ponctuelle
+
+Utilisateur colle SKILL.md puis ajoute :
+> « Analyse projet CORDIS 101083409 Micro-Bio-CHP [source : fiche CORDIS 101083409 et organization.csv lignes 23612–23617 jointes ci-dessous] : plafond 3 924 195 €, somme des contributions nettes observées 3 373 043,75 €, écart 551 151,25 € (≈ 14 % du plafond). »
+
+L'IA suit alors méthodologie complète produisant rapport conforme standard format exigé niveau confiance justifié sources datées références précises.
+
+### Contre-expertise collaborative
+
+Après lecture d'une analyse tierce déjà déposée sur la plateforme Transparence Europe : demander le même skill avec mention explicite « contre-expertise ». Le skill guide un recalcul indépendant, oppose les conclusions, argumente chaque divergence et assume honnêtement les preuves manquantes.
+
+### Batch multi-dossiers
+
+Script Python/Node.js en boucle sur une liste d'identifiants de projets : charge SKILL.md comme system prompt à chaque itération ; l'extraction des champs structurés se fait depuis l'en-tête Markdown du rapport (ou via une consigne utilisateur demandant une sortie JSON), puis agrégation et visualisation collective des tendances du portefeuille vérifié.
+
+---
+
+## Contributions bienvenues
+
+Ce skill est librement adaptable, améliorable et redistribuable sous les mêmes conditions : licence CC BY 4.0, attribution de l'auteur conservée, mentions tierces citées respectées. Le gabarit de sortie et l'exemple chiffré sont des adaptations pédagogiques des travaux cités ; les libellés d'interopérabilité suivent le formulaire public du site Transparence Europe (hors licence CC BY pour ces libellés tiers). Ce document ne reproduit aucun prompt original du site.
+Suggestions, corrections et extensions sont bienvenues via issues ou pull requests, selon les modalités du dépôt d'hébergement retenu.
