@@ -2,7 +2,7 @@
 
 **Licence :** CC BY 4.0 (hors libellés et schémas tiers cités)  
 **Auteur :** COMPAGNON pour Fabrice, basé sur les travaux communautaires Transparence Europe  
-**Version :** 1.1.03 — 30 décembre 2026  
+**Version :** 1.1.04 — 30 décembre 2026  
 
 ---
 
@@ -42,17 +42,17 @@ Le collage ne demande aucune installation ; en revanche, vérifier les sources e
 
 ```bash
 # macOS
-curl -sL "https://raw.githubusercontent.com/<compte>/<depot>/main/SKILL.md" | pbcopy
+curl -sL "https://raw.githubusercontent.com/Sifa1220/TRANSPARENCE-EUROPE-VIGILANCE/main/SKILL.md" | pbcopy
 # Linux (X11)
-curl -sL "https://raw.githubusercontent.com/<compte>/<depot>/main/SKILL.md" | xclip -selection clipboard
+curl -sL "https://raw.githubusercontent.com/Sifa1220/TRANSPARENCE-EUROPE-VIGILANCE/main/SKILL.md" | xclip -selection clipboard
 # Linux (Wayland)
-curl -sL "https://raw.githubusercontent.com/<compte>/<depot>/main/SKILL.md" | wl-copy
+curl -sL "https://raw.githubusercontent.com/Sifa1220/TRANSPARENCE-EUROPE-VIGILANCE/main/SKILL.md" | wl-copy
 # Windows PowerShell
-curl.exe -sL "https://raw.githubusercontent.com/<compte>/<depot>/main/SKILL.md" | Set-Clipboard
+curl.exe -sL "https://raw.githubusercontent.com/Sifa1220/TRANSPARENCE-EUROPE-VIGILANCE/main/SKILL.md" | Set-Clipboard
 ```
-Remplacer <compte> et <depot> par ceux du dépôt retenu ; l'option -sL suit les redirections GitHub.
+Les commandes ci-dessus pointent déjà sur ce dépôt ; l'option -sL suit les redirections GitHub.
 
-Puis coller contexte conversation courante agent IA actif.
+Puis coller ce texte dans la conversation avec votre assistant IA.
 
 ### Intégration pipeline automatisé
 
