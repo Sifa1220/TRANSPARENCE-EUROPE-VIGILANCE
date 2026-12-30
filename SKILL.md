@@ -1,6 +1,6 @@
 # SKILL — Vérification citoyenne de subventions européennes (CORDIS / FTS)
 
-**Version :** 1.1.04 — 30 décembre 2026  
+**Version :** 1.1.05 — 30 décembre 2026  
 **Licence :** CC BY 4.0 (sauf mentions tierces citées dans le texte)  
 **Auteur :** COMPAGNON pour Fabrice, basé sur travaux communautaires Transparence Europe  
 **Site pour lequel ce skill a été fait :** https://transparence-europe.encouragingskylark16.chatgpt.site — site citoyen de vérification des subventions UE ; la méthodologie reste autonome, l'usage du site (missions, dépôt d'analyses) est décrit en fin de fichier et optionnel.  
@@ -122,12 +122,13 @@ Ajouter TOUJOURS un **niveau confiance global** justifié en une phrase claire :
 - **Moyenne** si éléments partiellement concordants mais lacunes résiduelles identifiées assumées
 - **Faible** si pièce décisive manque ou contradictions irréductibles entre sources officielles également crédibles
 
-Arbre rapide pour choisir le code depuis un écart chiffré :
-- Pièce décisive introuvable, inaccessible ou illisible → E.
-- Cause ordinaire documentée formellement (avenant, sortie de partenaire datée et chiffrée, pièce rouverte et vérifiée) → B.
-- Cause plausible mais non démontrable avec les sources actuelles — y compris l'explication d'un tiers approuvé dont les pièces n'ont pas été rouvertes dans la passe → C.
-- Contradiction précise persistante entre sources officielles également crédibles après rapprochement → D.
+Arbre rapide pour choisir le code depuis un écart chiffré — lire dans l'ordre, s'arrêter à la
+première ligne qui s'applique :
+- Pièce indispensable au calcul lui-même (montants, lignes partenaires) introuvable, inaccessible ou illisible → E.
 - Aucun écart, tous les faits concordent → A.
+- Cause ordinaire documentée formellement (avenant, sortie de partenaire datée et chiffrée, pièce rouverte et vérifiée) → B.
+- Contradiction précise persistante entre sources officielles également crédibles après rapprochement → D.
+- Tout autre écart, dont une cause plausible non démontrée ou l'explication d'un tiers aux pièces non rouvertes → C.
 
 ⚠️ Jamais extrapoler « absence données = faute » ni « divergence = fraude ». Ces qualifications excèdent totalement le périmètre vérification citoyenne factuelle.
 
@@ -215,8 +216,8 @@ Intégration automatisée : passer ces valeurs dans le MESSAGE utilisateur aprè
 Le gabarit de sortie emploie des champs entre accolades qui ne sont pas des entrées : {A|B|C|D|E} = code du constat (étape 3) ; {Calcul reproduit | Contesté | Indéterminé} ; {Aucun | Contrôle automatique | numéro de contribution} — le numéro étant celui affiché sur le site citoyen si une contribution existe déjà pour le dossier (« Aucun » sinon) ; {Complète | Partielle | Insuffisante}.
 
 Définitions de ces métadonnées :
-- **Complétude dossier** — Complète : toutes les données du dossier sont fournies ou obtenues (lignes partenaires, dates, avenants éventuels, paiements si publics). Partielle : données principales présentes mais avenants, paiements ou historique manquants. Insuffisante : blocage empchant le calcul lui-même.
-- **Résultat calcul « Contesté »** : le chiffre recalculé contredit une contribution déjà déposée sur la fiche.
+- **Complétude dossier** — Complète : toutes les données du dossier sont fournies ou obtenues (lignes partenaires, dates, avenants éventuels, paiements si publics). Partielle : données principales présentes mais avenants, paiements ou historique manquants. Insuffisante : blocage empêchant le calcul lui-même.
+- **Résultat calcul « Contesté »** : le chiffre recalculé contredit le chiffre annoncé par la source ou par une contribution déjà déposée sur la fiche.
 - **« Contrôle automatique »** : vérification machine préalable du dossier par une brique ou un script avant dépôt (numéro de contribution alors affiché).
 - Étape 0 (contrôle d'accès aux sources) : ses traces vivent dans la section Sources du rapport — URLs complètes et dates réelles de consultation. Étape 2 (explications ordinaires) : son issue se dit dans Conclusion (explication retenue ou question ouverte) et dans Pertinence et limites (hypothèses écartées).
 
