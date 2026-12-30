@@ -2,7 +2,7 @@
 
 **Licence :** CC BY 4.0 (hors libellés et schémas tiers cités)  
 **Auteur :** COMPAGNON pour Fabrice, basé sur les travaux communautaires Transparence Europe  
-**Version :** 1.3.0 — 30 décembre 2026
+**Version :** 1.3.1 — 30 décembre 2026
 
 ---
 
@@ -14,13 +14,13 @@ Ce skill synthétise deux ressources clés :
 - Test comparatif de prompts : github.com/sanderdewijs/transparence-europe-prompt-test
 - Workflow navigateur : github.com/xbattlax/codex-transparence-europe  
 
-Mais reste indépendant vis-à-vis modèle/système/interface. Simple document Markdown auto-suffisant.
+Il reste indépendant du modèle, du système et de l'interface : un simple document Markdown auto-suffisant.
 
 ---
 
 ## Pourquoi ce skill ?
 
-Même dossier CORDIS, même modèle IA → formulations prompt différentes = conclusions divergentes parfois radicalement opposées (« anomalie » vs « rien d'anormal »). Ce skill fournit un cadre structuré favorisant la cohérence et la reproductibilité d'un audit citoyen, sans accusation infondée ni extrapolation hasardeuse.
+Même dossier CORDIS, même modèle IA → des formulations de prompt différentes = des conclusions divergentes parfois radicalement opposées (« anomalie » vs « rien d'anormal »). Ce skill fournit un cadre structuré favorisant la cohérence et la reproductibilité d'un audit citoyen, sans accusation infondée ni extrapolation hasardeuse.
 
 Principe fondateur : **« Une anomalie n'est pas une fraude »** — écarts administratifs souvent explicables par des causes ordinaires (avenants, cofinancements, synchronisations entre bases…).
 
@@ -67,7 +67,7 @@ Pour workflows batch scriptés : charger SKILL.md comme system prompt et passer 
 | Objectif | Cadre général vérification neutre non accusatoire |
 | Principe fondateur | Anomalie ≠ fraude distinction cruciale |
 | Étapes 0 à 6 | Contrôle accès → faits traçables → explications ordinaires → avis gradué confiance → calculs transparents → rapprochements objectifs/livrables → pertinence limites alternatives |
-| Formatage sortie | Rapport complet sans borne dure ; version à déposer < 3 500 caractères liens compris, structure fixe requise |
+| Formatage sortie | Rapport complet sans borne dure ; version à déposer < 3 500 caractères, liens compris, structure fixe requise |
 | Règles éthiques absolues | Jamais inventer/ne nommer personnes physiques/déduire faute absence données/montrer calculs étape par étape… |
 | Placeholders d'entrée | Variables {...} à renseigner pour un dossier |
 | Workflow optionnel plateforme TE | Strictement optionnel : prise mission/dépôt si combinaison site citoyen demandée |
@@ -78,9 +78,9 @@ Détails complets dans `SKILL.md`.
 
 ---
 
-## Exemples concrets utilisation
+## Exemples concrets d'utilisation
 
-### Cas simple analyse ponctuelle
+### Cas simple d'analyse ponctuelle
 
 Utilisateur colle SKILL.md puis ajoute :
 > « Analyse projet CORDIS 101083409 Micro-Bio-CHP [source : fiche CORDIS 101083409 et organization.csv lignes 23612–23617 jointes ci-dessous] : plafond 3 924 195 €, somme des contributions nettes observées 3 373 043,75 €, écart 551 151,25 € (≈ 14 % du plafond). »
@@ -108,6 +108,7 @@ Suggestions, corrections et extensions sont bienvenues via issues ou pull reques
 
 ## Historique des versions
 
+- **1.3.1 — 30 décembre 2026** : corrections factuelles ciblées après audit externe indépendant relayé par l'auteur — distinction officielle des deux niveaux de consommation FTS (FAQ Commission questions 7 et 22), périmètre FTS actualisé (extension 2025, questions 4 et 24), diagnostic « photo figée » reformulé en signal de fraîcheur non probant (FAQ CORDIS : les modifications contractuelles mènent souvent à des mises à jour, sans garantie), critère du verdict A harmonisé avec la nuance plafond/somme, tolérance d'arrondi justifiée par la méthode de la source au lieu d'un défaut arbitraire, statuts d'échéance séparés (terme atteint / terme non atteint), métadonnées obligatoires autour des empreintes SHA256, vérification avant publication distinguée mainteneur/contributeur externe, NOTICE nommée dans sa propre portée, coquilles corrigées (« PLAN DE RÉDACTION », « réapparaît »). Audit externe indépendant recoupé contre les sources primaires (FAQ officielles FTS et CORDIS consultées le 30/12/2026).
 - **1.3.0 — 30 décembre 2026** : mécanique de remontée des problèmes ajoutée au corps du skill à la demande nominative de son auteur — canal officiel (Issues du dépôt), méthode en trois temps (vérifier d'abord si le sujet est déjà ouvert, alimenter le fil existant plutôt que dupliquer, n'ouvrir que si le sujet est absent), minimum utile par signalement, aucune donnée personnelle ; l'utilisateur humain publie toujours, l'IA peut préparer le brouillon sur demande explicite. Échos dans `CONTRIBUTING.md` (voie Issue) et cette page.
 - **1.2.0 — 30 décembre 2026** : règles issues de trois vérifications réelles sur dossiers vrais (lecture de tableaux PDF en mise en page préservée, diagnostic « photo figée », levier d'empreinte croisée optionnel, contrat de sortie imposé par mission, bloc conditionnel à huit libellés CORDIS avec exemption nommée, contrôle qualité avant remise) ; revue externe multicerveaux avant publication.
 - **1.1.x — 30 décembre 2026** : itérations du matin (nomination du site citoyen dans le gabarit, retrait de fragments anglais infiltrés, fusion d'une revue externe).
@@ -118,4 +119,4 @@ La version courante fait foi ; les précédentes restent lisibles dans l'histori
 
 ## English summary (non-normative)
 
-This repository hosts a portable verification methodology ("skill") for checking European Union grant data (CORDIS / FTS) with any AI assistant — CLI, browser or API. The French `SKILL.md` is the single normative reference; modern AI models execute it without loss even when the project inputs are in English. To use it, copy the full text of `SKILL.md` into your assistant as a system prompt, then provide the project data. An English mirror may one day be provided; until then the French version prevails in case of any discrepancy. Questions and corrections are welcome through GitHub issues.
+This repository hosts a portable verification methodology ("skill") for checking European Union grant data (CORDIS / FTS) with any AI assistant — CLI, browser or API. The French `SKILL.md` is the single normative reference; modern AI models can apply the method with English-language inputs, provided the French definitions and normative references are preserved. To use it, copy the full text of `SKILL.md` into your assistant as a system prompt, then provide the project data. An English mirror may one day be provided; until then the French version prevails in case of any discrepancy. Questions and corrections are welcome through GitHub issues.

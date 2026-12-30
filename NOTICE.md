@@ -8,8 +8,7 @@ précisions propres au dépôt ; elles ne font pas partie du texte international
 
 ## Portée
 
-Ce dépôt et ses fichiers (`SKILL.md`, `README.md`, `CONTRIBUTING.md`, contributions ultérieures
-comprises) sont sous licence Creative Commons Attribution 4.0 International :
+Ce dépôt et ses fichiers (le présent `NOTICE.md` compris, avec `SKILL.md`, `README.md`, `CONTRIBUTING.md` et contributions ultérieures) sont sous licence Creative Commons Attribution 4.0 International :
 https://creativecommons.org/licenses/by/4.0/
 
 ## Exception tiers

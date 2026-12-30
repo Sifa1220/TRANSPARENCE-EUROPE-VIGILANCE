@@ -20,9 +20,7 @@ Cinq fichiers vivent à la racine : `SKILL.md` (la méthodologie complète), `RE
    plateforme Transparence Europe. Aucune donnée privée ou sensible dans une entrée comme dans
    un corps déposé.
 4. Toute sortie destinée à publication passe une relecture de conformité avant envoi.
-5. Vérification recommandée avant push : comparer les copies retéléchargées depuis le lien brut
-   contre les originaux (comparaison octet à octet ou empreintes) ; pour une Pull Request externe,
-   décrire les fichiers modifiés et les sections visées.
+5. Vérification avant publication : le mainteneur compare obligatoirement ses copies de travail aux versions publiées retéléchargées depuis le lien brut public (octet à octet ou empreintes), avant d'y appliquer toute modification — la copie modifiée n'existe pas encore sur le lien brut tant qu'elle n'est pas poussée ; un contributeur externe décrit précisément les fichiers et sections modifiés dans sa Pull Request, et le mainteneur joue la même vérification avant intégration.
 6. Limites de formulaire respectées telles qu'affichées par la plateforme au moment du dépôt.
 
 ## Licence
