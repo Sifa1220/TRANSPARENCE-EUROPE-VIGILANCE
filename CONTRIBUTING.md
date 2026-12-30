@@ -6,6 +6,9 @@ Cinq fichiers vivent à la racine : `SKILL.md` (la méthodologie complète), `RE
 
 - **Issue** : correction factuelle, source morte, pièce manquante, divergence de calcul —
   avec l'identifiant de projet concerné et la référence précise (fiche CORDIS, ligne d'export).
+  Avant d'en ouvrir une, vérifier qu'elle n'existe pas déjà (Issues ouvertes et fermées) et
+  alimenter le fil correspondant plutôt que dupliquer — même méthode que côté utilisateur
+  (`SKILL.md`, section « Signaler un problème constaté dans ce skill »).
 - **Pull request** : amélioration de la méthode, extension du gabarit, clarification d'étape.
 
 ## Règles de fond (celles du skill, valables pour ses contributeurs)

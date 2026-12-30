@@ -2,7 +2,7 @@
 
 **Licence :** CC BY 4.0 (hors libellés et schémas tiers cités)  
 **Auteur :** COMPAGNON pour Fabrice, basé sur les travaux communautaires Transparence Europe  
-**Version :** 1.2.0 — 30 décembre 2026
+**Version :** 1.3.0 — 30 décembre 2026
 
 ---
 
@@ -100,7 +100,7 @@ Script Python/Node.js en boucle sur une liste d'identifiants de projets : charge
 ## Contributions bienvenues
 
 Ce skill est librement adaptable, améliorable et redistribuable sous les mêmes conditions : licence CC BY 4.0, attribution de l'auteur conservée, mentions tierces citées respectées. Le gabarit de sortie et l'exemple chiffré sont des adaptations pédagogiques des travaux cités ; les libellés d'interopérabilité suivent le formulaire public du site Transparence Europe et restent soumis aux droits de leurs auteurs (voir `NOTICE.md`). Ce document ne reproduit aucun prompt original du site.
-Suggestions, corrections et extensions sont bienvenues via issues ou pull requests, selon les modalités du dépôt d'hébergement retenu.
+Suggestions, corrections et extensions sont bienvenues via issues ou pull requests ; la méthode de remontée — vérifier d'abord si le sujet n'est pas déjà traité, alimenter le fil existant plutôt que dupliquer — est décrite dans `SKILL.md`, section « Signaler un problème constaté dans ce skill ».
 
 À la racine : `LICENSE` porte le texte juridique complet de la CC BY 4.0 (identification automatique par GitHub) ; `NOTICE.md` précise la portée du dépôt, l'exception tiers et l'attribution demandée ; `CONTRIBUTING.md` détaille les voies de contribution, les règles de fond et la vérification recommandée avant push.
 
@@ -108,6 +108,7 @@ Suggestions, corrections et extensions sont bienvenues via issues ou pull reques
 
 ## Historique des versions
 
+- **1.3.0 — 30 décembre 2026** : mécanique de remontée des problèmes ajoutée au corps du skill à la demande nominative de son auteur — canal officiel (Issues du dépôt), méthode en trois temps (vérifier d'abord si le sujet est déjà ouvert, alimenter le fil existant plutôt que dupliquer, n'ouvrir que si le sujet est absent), minimum utile par signalement, aucune donnée personnelle ; l'utilisateur humain publie toujours, l'IA peut préparer le brouillon sur demande explicite. Échos dans `CONTRIBUTING.md` (voie Issue) et cette page.
 - **1.2.0 — 30 décembre 2026** : règles issues de trois vérifications réelles sur dossiers vrais (lecture de tableaux PDF en mise en page préservée, diagnostic « photo figée », levier d'empreinte croisée optionnel, contrat de sortie imposé par mission, bloc conditionnel à huit libellés CORDIS avec exemption nommée, contrôle qualité avant remise) ; revue externe multicerveaux avant publication.
 - **1.1.x — 30 décembre 2026** : itérations du matin (nomination du site citoyen dans le gabarit, retrait de fragments anglais infiltrés, fusion d'une revue externe).
 
