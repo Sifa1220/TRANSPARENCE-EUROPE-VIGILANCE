@@ -30,6 +30,7 @@ tout refaire depuis la fiche sans l'auteur.
 ## Règles de la fiche
 - Chaque geste porte : QUI (rôle ou pseudonyme stable — jamais un nom de personne physique) + QUAND (sondé, jamais de tête) + COMMANDE (ce
   qui a produit le maillon) + PREUVE (chemin ou empreinte).
+- Chaque maillon REMPLI de la fiche doit porter le quadruple QUI+QUAND+COMMANDE+PREUVE : compléter le gabarit minimal plutôt que taire un trou ; le mtime d'un instantané reste une information technique secondaire, jamais substitut de l'heure de téléchargement du minerai ; avant toute publication, les chemins locaux sont anonymisés ({cache} plutôt que le chemin réel de la machine).
 - Aucun champ de blâme : la fiche décrit des faits, pas des fautes. Un nom d'organisme apparaît comme
   MAILLON (coordinateur, partenaire, montant, date), jamais comme mis en cause.
 - La marche arrière (PROCEDURE-MARCHE-ARRIERE.md) est jouable sur toute fiche complète : prendre un
@@ -41,10 +42,10 @@ tout refaire depuis la fiche sans l'auteur.
 ```
 DOSSIER : {reference} — {acronyme}
 1. MINERAI    : {nom export} | {taille} o | sha256 {hash} | téléchargé {AAAA-MM-JJ HH:MM} par {rôle ou pseudonyme} | objet : {nature} | source : {URL officielle}
-2. INSTANTANÉ : {chemin cache} | {taille} o | sha256 {hash} | mtime {AAAA-MM-JJ HH:MM}
+2. INSTANTANÉ : {chemin cache anonymisé} | {taille} o | sha256 {hash} | mtime {AAAA-MM-JJ HH:MM} (info secondaire)
 3. FILTRE     : {commande} | pattern {…} | {N} lignes retenues
 4. SOMMES     : {script} | convention {séparateurs PAR fichier inspectés} | annoncée {X.XX €} vs recalculée {Y.YZ €} = écart {Z.ZZ €} (décimal exact)
-5. CORPS      : {chemin} | {N} caractères relus | verdict {A|B|C|D|E} confiance {Élevée|Moyenne|Faible}
+5. CORPS      : {chemin public ou local anonymisé} | {N} caractères relus | verdict {A|B|C|D|E} confiance {Élevée|Moyenne|Faible}
 6. ACCUSÉ     : {URL API} | HTTP {code} | {AAAA-MM-JJ HH:MM} | contribution {id ou Aucun}   ← si dépôt ; sinon état nommé « pas de dépôt », chaîne arrêtée au maillon 5
 7. MODÉRATION : {état} | constaté {AAAA-MM-JJ} par {commande}   ← si dépôt
 ```

@@ -25,14 +25,13 @@ la plus dure à poser), puis vérifier les pas 4 à 1 dans l'ordre montant. Le s
 ainsi.
 
 ## Spécimen joué le 30/12/2026 — dossier FTS2025-4500104149_00010, écart de 0,49 EUR
-Chiffre publié retenu : un écart de 0,49 EUR relevé sur ce dossier par un audit externe indépendant
-publié (qualifié d'anomalie non expliquée, confiance élevée par cet auditeur). Condition du test
+Chiffre retenu : un écart de 0,49 EUR relevé sur ce dossier par une source tierce distincte de l'auteur de la chaîne vérifiée (anomalie non expliquée, confiance élevée selon cette source). Condition du test
 remplie par construction : le chiffre ne vient pas de l'auteur de la chaîne vérifiée. La qualification
-portée par l'audit tiers n'est ni jugée ni reprise ici — seule sa reproduction arithmétique est testée
+portée par cette source tierce n'est ni jugée ni reprise ici — seule sa reproduction arithmétique est testée
 (mode contre-expertise du SKILL.md : pièces du tiers non rouvertes = verdict au mieux C). Périmètre :
 la ligne de l'export portant cette clé, telle que ciblée par le script.
 
-Pas 1-2 joués d'abord en tête : le chiffre publié est l'écart 0,49 EUR tel que rapporté ; son corps
+Pas 1-2 joués d'abord en tête : le chiffre retenu est l'écart 0,49 EUR tel que rapporté ; son corps
 est la ligne du dossier correspondante dans l'export officiel. Pas 5 ensuite (l'ancre), puis
 vérification montante, par un script déterministe de reconstruction (aucun réseau, Decimal strict ;
 relancé : mêmes sorties) :
@@ -48,8 +47,7 @@ relancé : mêmes sorties) :
 - Champs source (header relu, index csv standard) :
   - col 19 « Beneficiary's estimated contracted amount (EUR) » = "252,001.51" — premier octet de la
     valeur à l'offset absolu 22 791 881 ; contenu relu b'"252,001.51"' = hex
-    22 32 35 32 2c 30 30 31 2e 35 31 22 ; les octets de la fraction décimale « 51 » aux offsets
-    22 791 890-22 791 892, hex 35 31 22 ('5', '1', guillemet fermant).
+    22 32 35 32 2c 30 30 31 2e 35 31 22 ; les chiffres de la fraction décimale « 51 » aux offsets 22 791 890 et 22 791 891 (hex 35 31) ; le guillemet fermant du champ occupe l'offset 22 791 892 (hex 22).
   - col 23 « Commitment total amount (EUR) (A+B) » = "252,002.00" — à l'offset absolu 22 791 938 ;
     contenu relu b'"252,002.00"' = hex 22 32 35 32 2c 30 30 32 2e 30 30 22.
   - col 24 « Commitment consumed amount (EUR) » = "252,001.51" (même valeur que la col 19 sur cette
@@ -58,16 +56,15 @@ relancé : mêmes sorties) :
   SKILL.md) : virgules = séparateurs de milliers, point = décimale — distincte de la convention CORDIS
   observée (point-virgule + virgule décimale). Le retrait des séparateurs de milliers sur ces valeurs
   laisse Decimal exact au centime.
-- Reconstruction : 252 002,00 − 252 001,51 = 0,49 EUR — retombe exactement sur le chiffre publié.
+- Conventions d'offsets et d'empreintes (valables pour tout export binaire cité dans cette annexe) : index zéro-based depuis le premier octet du fichier exact téléchargé ; dans cette annexe les plages notées X–Y sont INCLUSIVES aux deux bornes (octet Y compris) — une tranche semi-ouverte de script [X, Y[ couvre donc les octets X à Y−1 inclus, soit la plage notée X–(Y−1) ; la numérotation « col N » affichée est 1-based (index internes des scripts décalés d'un cran) ; sha256 du fichier entier obligatoire, empreintes ligne/champ complémentaires jamais substitutives ; le minéral FTS cité plus haut est UTF-8 sans BOM à fins de ligne LF seules (mesuré sur l'intégralité le 31/12/2026 : 0 octet CR, taille concordante avec la valeur publiée) — toute longueur en octets suppose ces conventions.
+- Reconstruction : 252 002,00 − 252 001,51 = 0,49 EUR — retombe exactement sur l'écart rapporté.
 
 Verdict de la marche arrière : CHAÎNE TENUE — du chiffre public à la borne basse en octets nommés,
 sans aide de l'auteur. Les deux montants se reconstruisent au centime depuis l'export officiel ;
 l'écart de 0,49 EUR est un fait arithmétique reproduit. Les deux champs comparés mesurent des
 grandeurs de nature différente (montant contractuel estimé du bénéficiaire d'un côté, total
-d'engagement A+B de l'autre) : ce test reproduit la DIFFÉRENCE ARITHMÉTIQUE publiée, pas une
-supposée faute administrative. Ce que l'audit tiers en a conclu relève de son
-jugement, pas de ce test : on identifie l'écart chiffré et ses pièces, on ne désigne
-personne et on ne qualifie pas la lecture d'un autre.
+d'engagement A+B de l'autre) : ce test reproduit la DIFFÉRENCE ARITHMÉTIQUE rapportée, pas une
+supposée faute administrative. Ce qu'en a conclu la source tierce relève de son jugement, pas de ce test : on identifie l'écart chiffré et ses pièces, on ne désigne personne et on ne qualifie pas la lecture d'un autre.
 
 ## Ce que le spécimen apprend à la procédure
 - La borne basse d'une chaîne sur export brut est un OFFSET ABSOLU + des OCTETS RELUS EN HEX dans le
