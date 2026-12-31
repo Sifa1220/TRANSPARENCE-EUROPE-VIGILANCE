@@ -39,7 +39,7 @@ relancé : mêmes sorties) :
 
 - Minerai : export officiel public `2025_FTS_dataset_en.csv` — taille 81 781 874 octets,
   sha256 744489b877f16d218a57cfded3b5e0e994d4c2d16ceb6a0b5f5112abaf56ec20 (revérifié à chaque
-  relance). Correspondance de clés : la clé CSV brute « 4500104149.00010, » désigne le même dossier
+  relance). Téléchargement : le millésime 2025 se télécharge depuis la page officielle du FTS citée à l'étape 0 du SKILL.md. Correspondance de clés : la clé CSV brute « 4500104149.00010, » désigne le même dossier
   que la référence publique FTS2025-4500104149_00010 (numéro de projet . numéro de partie).
 - Ligne cible : offset absolu début 22 791 694, longueur 913 octets. Le bénéficiaire de la ligne est
   identifié par la clé CSV et son offset ; son nom (champ public du jeu de données) n'est pas reproduit
@@ -62,14 +62,17 @@ relancé : mêmes sorties) :
 
 Verdict de la marche arrière : CHAÎNE TENUE — du chiffre public à la borne basse en octets nommés,
 sans aide de l'auteur. Les deux montants se reconstruisent au centime depuis l'export officiel ;
-l'écart de 0,49 EUR est un fait arithmétique reproduit. Ce que l'audit tiers en a conclu relève de son
-jugement, pas de ce test : on identifie la non-concordance chiffrée et ses pièces, on ne désigne
+l'écart de 0,49 EUR est un fait arithmétique reproduit. Les deux champs comparés mesurent des
+grandeurs de nature différente (montant contractuel estimé du bénéficiaire d'un côté, total
+d'engagement A+B de l'autre) : ce test reproduit la DIFFÉRENCE ARITHMÉTIQUE publiée, pas une
+supposée faute administrative. Ce que l'audit tiers en a conclu relève de son
+jugement, pas de ce test : on identifie l'écart chiffré et ses pièces, on ne désigne
 personne et on ne qualifie pas la lecture d'un autre.
 
 ## Ce que le spécimen apprend à la procédure
 - La borne basse d'une chaîne sur export brut est un OFFSET ABSOLU + des OCTETS RELUS EN HEX dans le
   fichier minerai ; tant qu'elle manque, le maillon des sommes reste une affirmation, pas une preuve.
 - Un fichier officiel peut porter la convention INVERSE du voisin (FTS vs CORDIS) : la convention
-  s'inspecte et se nome PAR fichier, jamais héritée « du domaine ».
+  s'inspecte et se nomme PAR fichier, jamais héritée « du domaine ».
 - Le test marche aussi sur un chiffre produit par un tiers — c'est là qu'il est utile : il sépare ce
   qui se reproduit ou non (les chiffres) de ce qui se juge ailleurs (les qualifications).

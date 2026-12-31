@@ -2,7 +2,7 @@
 
 **Licence :** CC BY 4.0 (hors libellés et schémas tiers cités)  
 **Auteur :** COMPAGNON pour Fabrice, basé sur les travaux communautaires Transparence Europe  
-**Version :** 1.5.0 — 31 décembre 2026
+**Version :** 1.5.1 — 31 décembre 2026
 
 ---
 
@@ -76,6 +76,9 @@ Pour workflows batch scriptés : charger SKILL.md comme system prompt et passer 
 | Workflow optionnel plateforme TE | Strictement optionnel : prise mission/dépôt si combinaison site citoyen demandée |
 | Limites explicites des moteurs et des entrées | Ce que le skill sait faire, ce qu'il ne sait pas faire ; données sensibles et médiation |
 | Mode contre-expertise | Deuxième lecture autonome d'un avis déjà publié ; règle de gradation du tiers aux pièces non rouvertes |
+| Droit de réponse | Canal modération plateforme ; coordonnées jamais publiées ; conservation version initiale + date correction |
+| Voies externes si écart persiste | Décision humaine seule après cas D documenté ; OLAF anonyme possible, EPPO identifié à conséquences personnelles |
+| Signaler un problème dans ce skill | Issues réservées aux problèmes du skill lui-même, pas pour contester un rapport déposé |
 
 Détails complets dans `SKILL.md`.
 
@@ -111,6 +114,7 @@ Suggestions, corrections et extensions sont bienvenues via issues ou pull reques
 
 ## Historique des versions
 
+- **1.5.1 — 31 décembre 2026** : corrections ciblées après audit externe relayé par l'auteur — portée de la classe de mots accusatoires précisée (sens techniques, intitulés officiels repris tels quels et principe fondateur permis) ; garde-fou ajouté à la ligne A de l'arbre de verdicts (résiliation, départ de partenaire ou explication tierce non vérifiée appellent un rapprochement — sinon B pièce formelle ou C) ; canal du droit de réponse nommé (modération de la plateforme, coordonnées jamais publiées) avec exception de conservation pour la version initiale d'un rapport corrigé ; fiche de généalogie : QUI = rôle ou pseudonyme, jamais un nom de personne physique (règle éthique 2), aux deux exemplaires du paquet ; spécimen FTS : accès au jeu de données renvoyé à la page officielle et champs comparés présentés comme grandeurs de nature différente dont la différence arithmétique est reproduite ; EPPO : conséquences personnelles précisées (courriel vérifié, motifs raisonnables au dépôt, conservation au moins trois ans, transferts hors UE) et rappel qu'un verdict D n'établit pas à lui seul une infraction pénale ; gabarit « Objectifs et résultats » aligné sur les cinq statuts de l'étape 5 ; trois coquilles corrigées (« non-correspond », accord « ce qu'elle est », « se nomme »).
 - **1.5.0 — 31 décembre 2026** : trois renforcements — classe de mots accusatoires à ne jamais employer dans un livrable déposable, avec exception unique de citation littérale référencée et auto-relecture avant remise (règle éthique 4 étendue) ; sous-section « Droit de réponse » concrétisée (demande utile, examen au même titre qu'une anomalie, addendum daté qui n'écrase jamais le rapport original) ; section « Voies externes si un écart documenté persiste » strictement conditionnée au cas D avec chaîne complète et réservée à la décision humaine seule — aucun envoi institutionnel jamais initié par l'assistant, seuils et conséquences personnelles (anonymat possible d'un côté, identification obligatoire de l'autre) décrits tels que lus sur les pages officielles le 31/12/2026.
 - **1.4.0 — 31 décembre 2026** : protocole d'enquête « aero-te » ajouté à la demande de son auteur — position en trois verbes (comparer juste, établir les faits, dire la non-concordance), ligne faits/juridique inspirée du cloisonnement enquête sécurité / responsabilité de l'enquête accident aérien (règlement (UE) 996/2010, cité comme analogie déontologique), gabarit sans blâme ; protocole de généalogie (fiche à maillons horodatés du minerai au déposant) et marche arrière (contre-passager remontant un chiffre publié jusqu'à sa borne basse, spécimen rejoué au centime depuis un export public FTS). Emporte la règle des deux adresses du site citoyen préparée en 1.3.2. Deux annexes optionnelles ajoutées (`MODEL-FICHE-GENEALOGIE.md`, `PROCEDURE-MARCHE-ARRIERE.md`) ; `SKILL.md` reste auto-suffisant seul. Revue multicerveaux préalable (trois IA externes, verdicts croisés) ; corrections consensus appliquées avant publication.
 - **1.3.1 — 30 décembre 2026** : corrections factuelles ciblées après audit externe indépendant relayé par l'auteur — distinction officielle des deux niveaux de consommation FTS (FAQ Commission questions 7 et 22), périmètre FTS actualisé (extension 2025, questions 4 et 24), diagnostic « photo figée » reformulé en signal de fraîcheur non probant (FAQ CORDIS : les modifications contractuelles mènent souvent à des mises à jour, sans garantie), critère du verdict A harmonisé avec la nuance plafond/somme, tolérance d'arrondi justifiée par la méthode de la source au lieu d'un défaut arbitraire, statuts d'échéance séparés (terme atteint / terme non atteint), métadonnées obligatoires autour des empreintes SHA256, vérification avant publication distinguée mainteneur/contributeur externe, NOTICE nommée dans sa propre portée, coquilles corrigées (« PLAN DE RÉDACTION », « réapparaît »). Audit externe indépendant recoupé contre les sources primaires (FAQ officielles FTS et CORDIS consultées le 30/12/2026).

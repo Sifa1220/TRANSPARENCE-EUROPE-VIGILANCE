@@ -28,7 +28,7 @@ tout refaire depuis la fiche sans l'auteur.
    l'a vérifié.
 
 ## Règles de la fiche
-- Chaque geste porte : QUI (personne ou rôle nommé) + QUAND (sondé, jamais de tête) + COMMANDE (ce
+- Chaque geste porte : QUI (rôle ou pseudonyme stable — jamais un nom de personne physique) + QUAND (sondé, jamais de tête) + COMMANDE (ce
   qui a produit le maillon) + PREUVE (chemin ou empreinte).
 - Aucun champ de blâme : la fiche décrit des faits, pas des fautes. Un nom d'organisme apparaît comme
   MAILLON (coordinateur, partenaire, montant, date), jamais comme mis en cause.
@@ -40,7 +40,7 @@ tout refaire depuis la fiche sans l'auteur.
 ## Gabarit minimal (copier sous ce titre par dossier)
 ```
 DOSSIER : {reference} — {acronyme}
-1. MINERAI    : {nom export} | {taille} o | sha256 {hash} | téléchargé {AAAA-MM-JJ HH:MM} par {qui} | objet : {nature} | source : {URL officielle}
+1. MINERAI    : {nom export} | {taille} o | sha256 {hash} | téléchargé {AAAA-MM-JJ HH:MM} par {rôle ou pseudonyme} | objet : {nature} | source : {URL officielle}
 2. INSTANTANÉ : {chemin cache} | {taille} o | sha256 {hash} | mtime {AAAA-MM-JJ HH:MM}
 3. FILTRE     : {commande} | pattern {…} | {N} lignes retenues
 4. SOMMES     : {script} | convention {séparateurs PAR fichier inspectés} | annoncée {X.XX €} vs recalculée {Y.YZ €} = écart {Z.ZZ €} (décimal exact)
