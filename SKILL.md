@@ -1,6 +1,6 @@
 # SKILL — Vérification citoyenne de subventions européennes (CORDIS / FTS)
 
-**Version :** 1.6.4 — 31 décembre 2026  
+**Version :** 1.7.0 — 1 janvier 2027  
 **Licence :** CC BY 4.0 (sauf mentions tierces citées dans le texte)  
 **Auteur :** COMPAGNON pour Fabrice, basé sur travaux communautaires Transparence Europe  
 **Site pour lequel ce skill a été fait :** https://transparence-europe.encouragingskylark16.chatgpt.site (prototype communautaire hébergé sur un sous-domaine tiers), dont l'auteur annonce la migration vers https://transparence-europe.eu/ — au 30/12/2026 l'ancien lien répond et le nouveau ne dessert pas encore (site en préparation). Règle simple : utiliser celle des deux adresses qui répond au moment du test ; si aucune ne répond, poursuivre sans le site. Site citoyen de vérification des subventions UE ; la méthodologie reste autonome, l'usage du site (missions, dépôt d'analyses) est décrit en fin de fichier et optionnel.  
@@ -536,3 +536,18 @@ Squelette minimal — champs rendus par l'IA :
 Ce que le mode change, et ce qu'il ne change pas : il rend les écarts entre analyses détectables automatiquement (deux objets JSON se comparent champ par champ là où deux prose se relisent) et réduit la consommation de jetons par la précision de la mission fournie en amont. Il ne dispense d'aucune étape : un dossier sans pièces rouvertes reste un dossier à limites nommées, et la catégorie dérivée par le code amont cohabite avec la règle des codes du corps du skill — la première gouverne le pipeline, la seconde le travail humain.
 
 Vérification facultative : scripts/verifier_sortie_json.py (Python standard seul, aucun serveur, rien d'obligatoire) relit un objet JSON rendu, recalcule chaque computation depuis ses opérandes, contrôle la structure du squelette — étiquettes dans leurs valeurs, preuves non vides, références d'ids cohérentes — et signale les écarts au centime. Le rédacteur montre toujours ses calculs ; le script vérifie qu'ils tombent juste. Les deux se gardent : le fichier portable d'abord, le vérificateur ensuite, sans que rien devienne obligatoire. Un objet sans computation étiquetée reste entièrement vérifiable sur sa couche factuelle et structurelle.
+
+## Options documentées — notice vivante et suite de scripts *(rien d'obligatoire)*
+
+Le corps normatif de ce skill tient seul : étapes 0 à 6, règles éthiques, gabarit de sortie. Ce qui suit est une relayure mécanique FACULTATIVE — Python standard seul, aucun serveur, aucune dépendance ; un dossier vérifié sans une seule de ces pièces reste entièrement vérifiable sur sa couche factuelle et structurelle.
+
+REFERENTIEL.json est la NOTICE VIVANTE : les conventions mesurées des sources primaires (fichiers, séparateur, encodage, colonnes et FORMES ADMISES PAR COLONNE ensembles), les épingles sha des pulls canoniques avec leur régime hors-pin nommé (sha lu différent = limitation écrite dans le paquet, le travail continue), les modes de comparaison audit/strict, les clés d'appariement des claims et la table dorée de l'arrondi. Édition humaine seule : l'IA la lit, signale toute obsolescence potentielle dans limitations[], aucun script n'aspire une source pour décréter un remplacement. Chaque convention porte sa date et la commande qui l'a mesurée.
+
+La suite de scripts, toutes options documentées :
+- scripts/extraire_paquet.py — d'un export CORDIS et d'un id de projet, produit le paquet JSON au format de la section précédente, piloté par la notice (plus aucun nom de colonne codé en dur). Chaînage de recette obligatoire quand il entre en jeu : extraire > paquet.json puis verifier_sortie_json.py paquet.json → code 0. Le rc 0 dit forme et arithmétique locales, jamais vérité du monde.
+- scripts/verifier_sortie_json.py — le vérificateur décrit ci-dessus (codes 0 RAS, 1 écart ou défaut, 2 erreur).
+- scripts/comparer_sorties_json.py — compare deux rendus JSON champ par champ et LOCALISE les écarts ; ligne rouge : il ne dit jamais qui a raison. Mode audit par défaut (champs rédactionnels passés sous le voile, leur nombre affiché à chaque jeu), mode strict pour la régression d'un même rendu.
+- scripts/banc-parite-ratio.py et tests/tableau-parite-ratio.json — gardiens de la loi d'arrondi dupliquée à dessein dans deux scripts (chaque script reste portable seul) : demi vers le haut en fractions exactes, en négatif par magnitude hors de zero ; le tableau doré marque où la convention diverge du round banquier de Python.
+- tests/run-publics.sh — huit bancs publics sur fixtures synthétiques autoportrices (tests/fixtures/) : parité, chaînage complet, assertions arithmétiques, refus nommés, comparateur RAS et comparateur qui localise. Le dossier tests/ voyage tel quel dans une publication, sans dépendre d'aucun chemin extérieur.
+
+Statut des claims calculés : le statut porte le jugement éditorial, jamais l'arithmétique. Tant qu'une relecture humaine n'a pas eu lieu, un claim de calcul est rendu « undetermined / low » — ce que la machine certifie voyage séparément et prouvable : computation exacte recalculable depuis ses opérandes, rc 0 du vérificateur, empreintes des sources dans provenance. Un nombre faux mais bien formulé sortirait sinon étiqueté « solide ». Décision posée le 31/12/2026 sous mandat COMPAGNON, arbitrage rendu aux juges écrits avant mesure.

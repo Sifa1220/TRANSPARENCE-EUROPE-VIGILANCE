@@ -1,0 +1,166 @@
+{
+  "schema_version": "1.0",
+  "meta": {
+    "nom": "Referentiel vivant — transparence citoyenne des subventions UE",
+    "revision": "1.0.0",
+    "date_effet": "2026-12-31",
+    "licence": "CC BY 4.0",
+    "devise": "L'IA la lit, l'humain la modifie (commit date). Le coeur des scripts ne se touche que sur defaut prouve.",
+    "gouvernance": "Edition humaine seule. Toute entree de convention ou normative porte sa date et la commande qui l'a mesuree."
+  },
+  "regles": {
+    "monnaie": {
+      "stockage": "centimes entiers",
+      "inconnu": "null jamais 0",
+      "flottant_interdit": true,
+      "vide_en_source": "null avec limitation nommee si une operation en depend"
+    },
+    "ratio": {
+      "convention_vit_dans_le_coeur": "scripts/verifier_sortie_json.py (arrondi demi vers le haut, fractions exactes)",
+      "renvoi_skill": "SKILL.md § Sortie JSON pour pipeline",
+      "note": "La notice renvoie par chemin ; elle ne redit jamais l'arrondi. L'extracteur duplique la fonction et un banc doré (tests/tableau-parite-ratio.json) garde les deux copies concordantes — choix du 31/12 : chaque script reste portable seul."
+    }
+  },
+  "profils_sources": {
+    "cordis_h2020_project": {
+      "plateforme": "CORDIS",
+      "programme": "H2020",
+      "fichier": "project.csv",
+      "separateur": ";",
+      "encodage": "utf-8",
+      "bom_attendu": false,
+      "bom_detecte": "avertissement nommé + poursuite de lecture + consignation provenance (surface non mesurée ce jour-là ; ni tolérance muette ni refus cryptique)",
+      "guillemet": "\"",
+      "casse_champs_preservee": true,
+      "colonne_cle": "id",
+      "cardinalite_lignes_pour_cle": {"min": 1, "max": 1},
+      "colonnes_a_extraire": ["acronym", "title", "frameworkProgramme", "ecMaxContribution", "totalCost"],
+      "pin_canonique": {
+        "sha256": "7b7fbc6686c7c8aafc28f081f9f255d4cb91140392c5a3ab83035a45c6fb208d",
+        "taille_octets": 78943451,
+        "mesure_le": "2026-12-31",
+        "commande_mesure": "sha256sum project.csv organization.csv dans le dossier d'exports localise",
+        "regime_ecart": "sha lu différent = source hors-pin -> limitation nommee dans le paquet; le travail continue, la divergence reste écrite"
+      }
+    },
+    "cordis_h2020_organization": {
+      "plateforme": "CORDIS",
+      "programme": "H2020",
+      "fichier": "organization.csv",
+      "separateur": ";",
+      "encodage": "utf-8",
+      "bom_attendu": false,
+      "bom_detecte": "idem profil projet",
+      "guillemet": "\"",
+      "casse_champs_preservee": true,
+      "colonne_cle": "projectID",
+      "id_ligne_stable": ["organisationID", "order"],
+      "presence_id_ligne_verifiee": "en-tête relu le 2026-12-31 : organisationID et order présents",
+      "label_columns": ["shortName"],
+      "cardinalite_lignes_pour_cle": {"min": 1, "max": null},
+      "colonnes_a_extraire": ["netEcContribution", "totalCost"],
+      "profil_peut_etre_vide": "certains pulls portent netEcContribution entièrement vide -> limitation nommée par ligne, jamais zéro inventé",
+      "pin_canonique": {
+        "sha256": "76fa07e6c37ffec07cfcc8d34a9b7da9175fa84168021e12ba80b075bf15cd67",
+        "taille_octets": 73102195,
+        "mesure_le": "2026-12-31",
+        "commande_mesure": "sha256sum project.csv organization.csv dans le dossier d'exports localisé",
+        "regime_ecart": "idem profil projet"
+      }
+    }
+  },
+  "colonnes": {
+    "cordis_h2020_project": {
+      "ecMaxContribution": {
+        "type": "money_eur_centimes",
+        "formes_admises": ["entier", "virgule"],
+        "regex_entier": "^\\d+$",
+        "regex_virgule": "^\\d+(,\\d+)?$",
+        "vide": "null",
+        "refus_hors_ensemble": "rc 2 nommé (ex. point décimal ou espace de milliers sur ce pull)",
+        "note_forme_mesuree": "Mesuré 2026-12-31 sur 35 389 lignes : entier=18568, virgule=16821, point=0 (python3 csv.DictReader delimiter=';'). Dans CORDIS cette colonne EST le plafond : UPWAVE l'écrit '20722489,88' à la virgule. Une forme figée 'entier' refuserait UPWAVE — ensemble, pas étiquette."
+      },
+      "totalCost": {
+        "type": "money_eur_centimes",
+        "formes_admises": ["entier", "virgule"],
+        "regex_entier": "^\\d+$",
+        "regex_virgule": "^\\d+(,\\d+)?$",
+        "vide": "null",
+        "refus_hors_ensemble": "rc 2 nommé",
+        "note_forme_mesuree": "Mesuré 2026-12-31 : entier=17947, virgule=17442, point=0. MY-FI '6538922,78'. Décimales observées 0 à 2 ; maximum non censé sur tout le fichier -> regex tolère 0+, sans sur-interdire."
+      }
+    },
+    "cordis_h2020_organization": {
+      "netEcContribution": {
+        "type": "money_eur_centimes",
+        "formes_admises": ["entier", "point"],
+        "regex_entier": "^\\d+$",
+        "regex_point": "^\\d+(\\.\\d+)?$",
+        "vide": "null",
+        "refus_hors_ensemble": "rc 2 nommé (jamais virgule sur cette colonne mesurée)",
+        "note_forme_mesuree": "Mesuré 2026-12-31 : entier=103884, point=75179, vide=7. Convention mixte INTRA-LIGNE prouvée : CHANTIERS DE L'ATLANTIQUE net '706183.63' au point contre totalCost '1008833,75' à la virgule sur la MÊME ligne — d'où une déclaration PAR COLONNE, jamais héritée du fichier."
+      },
+      "totalCost": {
+        "type": "money_eur_centimes",
+        "formes_admises": ["entier", "virgule"],
+        "regex_entier": "^\\d+$",
+        "regex_virgule": "^\\d+(,\\d+)?$",
+        "vide": "null",
+        "refus_hors_ensemble": "rc 2 nommé",
+        "note_forme_mesuree": "Mesuré 2026-12-31 : entier=108510, virgule=70391, vide=169."
+      }
+    }
+  },
+  "computations_par_defaut": {
+    "cordis_h2020": [
+      {"cle": "somme_nettes", "operation": "somme", "operands_prefix": "net:", "question_visée": "La somme des contributions nettes retombe-t-elle sur le plafond ?"},
+      {"cle": "ecart_plafond_nettes", "operation": "difference", "operands": ["plafond", "somme_des_nettes"], "question_visée": "Quel est l'écart entre plafond et somme des parts nettes ?"},
+      {"cle": "ratio_plafond_cout_total", "operation": "ratio", "operands": ["plafond", "cout_total"], "question_visée": "Quelle part du coût total prend en charge le plafond UE ?"}
+    ],
+    "politique_null": "toute opération dont un opérande est null n'est PAS calculée ; une entrée limitations[] la nomme — jamais de 0 silencieux"
+  },
+  "comparison": {
+    "mode_defaut": "audit",
+    "modes": {
+      "audit": "les champs rédactionnels listés ci-dessous sont ignorés; leur nombre passés est AFFICHÉ à chaque jeu (le voile est governé, pas caché)",
+      "strict": "rien n'est ignoré (régression d'un même rendu)"
+    },
+    "appariement": {
+      "established_facts": "par id; id dupliqué dans un même document = rc 2 nommé",
+      "claims": "clé canonique computation 'operation(opérandes triées SI somme, ordre conservé sinon)', sinon question visée via les alias ci-dessous; deux claims même clé = rc 2 nommé; claim sans aucune clé sémantique = écart NOMMÉ rc 1 — jamais repli sur l'id ni la position",
+      "hypotheses": "groupées par la clé résolue de leur claim porteur via la carte d'alignement établie en phase claims, comparées en multiset dans chaque groupe. Motif mesuré 2026-12-31 : les ids de rendus différents ne voyagent pas ('claim_id' C7/C12 dans un rendu modèle contre C1-C4 dans nos spécimens) — une appariement par chaîne brute produirait du bruit sur chaque hypothèse.",
+      "limitations": "multiset par champ check; check dupliqué dans un même document -> comparaison multiset, pas refus"
+    },
+    "alias_cles_question": ["question visée", "question_visee", "question"],
+    "note_alias_mesuree": "mesuré 2026-12-31 grep -o : 'question visée' ×8 (spécimen propère + t1 MY-FI) contre 'question_visee' ×12 (rendu modèle réel). La liste vit ICI pour qu'un humain l'étende sans toucher au cœur.",
+    "champs_redactionnels_audit": ["text", "rationale", "libellé", "piece_decisive", "pièce décisive"],
+    "ignore_paths": [],
+    "avertir_exclusions_non_rencontrees": true,
+    "ligne_rouge": "le comparateur ne dit JAMAIS qui a raison — il localise"
+  },
+  "references_normatives": [
+    {
+      "id": "faq-commission-fts",
+      "titre": "FAQ officielle Commission européenne (Financial Transparency System) — questions 4 et 24 (périmètre), 7 et 22 (colonnes Commitment consumed amount / Beneficiary's estimated consumed amount)",
+      "consultee_le": "2026-12-30",
+      "ancre_skill": "SKILL.md lignes ~120 et ~145",
+      "validée_par": "mainteneur",
+      "regime_obsolescence": "l'IA signale une obsolescence POTENTIELLE dans limitations[]; l'humain édite cette entrée datée. Aucun script n'aspire la source pour décréter un remplacement."
+    }
+  ],
+  "limitations_notice": [
+    {"check": "veracite_des_donnees", "reason": "la notice décrit comment LIRE un export daté; elle ne prouve ni la véracité des données publiées ni le maintien des formes sur des millésimes non mesurés", "consequence": "le paquet reste soumis à relecture humaine"},
+    {"check": "colonnes_non_declarees", "reason": "ecContribution existe dans organization.csv mais sa surface n'a pas été comptée le 2026-12-31", "consequence": "toute colonne ajoutée ici entre AVEC sa commande de mesure datée — sinon approximation"},
+    {"check": "interpretation_juridique", "reason": "les références normatives se vérifient sur la source officielle; édition humaine seule", "consequence": "aucune mise à jour automatique"}
+  ],
+  "journal": [
+    {
+      "revision": "1.0.0",
+      "date": "2026-12-31",
+      "changement": "Initialisation de la notice vivante sur la branche v1.7-coeur-notice.",
+      "raison": "Fusion des plans du 31/12 (rapports NEMO, CODEUR, Q6 + FUSION de la table ronde). Tranchages posés : conventions MESURÉES par colonne en ENSEMBLES ({entier|virgule} project.csv ; {entier|point} netEcContribution) ; utf-8 sans BOM fait foi ; hypotheses appariées via carte d'alignement des claims (ids inter-rendus divergents mesurés) ; budget de mission tenu dans le gabarit SKILL et NON dans cette notice (aucun consommateur machine au jour un) ; mode audit par défaut avec compteur affiché ; ratio écrit une fois dans le cœur, extracteur duplique + banc doré de parité ; nom du mécanisme d'économie : chargement par strates ; pin sha complet des pulls canoniques avec régime hors-pin en limitation lisible.",
+      "surface_de_mesure": "exports CORDIS H2020 localisés le 2026-12-31 : project.csv 78943451 o sha256 7b7fbc66…fb208d entier ; organization.csv 73102195 o sha256 76fa07e6…cd67 entier (sha256sum joué ce soir, tailles concordantes wc -c)",
+      "valide_par": "Fabrice (GO « commence à le faire » du 31/12, construction sur branche secondaire)"
+    }
+  ]
+}

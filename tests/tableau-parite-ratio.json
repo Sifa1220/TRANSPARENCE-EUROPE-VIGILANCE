@@ -1,0 +1,137 @@
+{
+ "meta": {
+  "nom": "Tableau dore de parite d arrondi",
+  "loi": "demi vers le haut en fractions exactes ; en negatif la copie arrondit par magnitude hors de zero (-1/2 -> -1)",
+  "mesure_le": "2026-12-31",
+  "origine": "meme loi que scripts/banc-parite-ratio.py ; genere ici pour tenir le renvoi de REFERENTIEL.json regles.ratio.note",
+  "verrou": "round_python est conserve pour montrer ou la convention du coeur diverge du round banquier de Python"
+ },
+ "cas": [
+  {
+   "num": -3,
+   "den": 2,
+   "attendu": -2,
+   "round_python": -2
+  },
+  {
+   "num": -2,
+   "den": 2,
+   "attendu": -1,
+   "round_python": -1
+  },
+  {
+   "num": -1,
+   "den": 2,
+   "attendu": -1,
+   "round_python": 0
+  },
+  {
+   "num": 0,
+   "den": 2,
+   "attendu": 0,
+   "round_python": 0
+  },
+  {
+   "num": 1,
+   "den": 2,
+   "attendu": 1,
+   "round_python": 0
+  },
+  {
+   "num": 2,
+   "den": 2,
+   "attendu": 1,
+   "round_python": 1
+  },
+  {
+   "num": 3,
+   "den": 2,
+   "attendu": 2,
+   "round_python": 2
+  },
+  {
+   "num": -3,
+   "den": 4,
+   "attendu": -1,
+   "round_python": -1
+  },
+  {
+   "num": -2,
+   "den": 4,
+   "attendu": -1,
+   "round_python": 0
+  },
+  {
+   "num": -1,
+   "den": 4,
+   "attendu": 0,
+   "round_python": 0
+  },
+  {
+   "num": 0,
+   "den": 4,
+   "attendu": 0,
+   "round_python": 0
+  },
+  {
+   "num": 1,
+   "den": 4,
+   "attendu": 0,
+   "round_python": 0
+  },
+  {
+   "num": 2,
+   "den": 4,
+   "attendu": 1,
+   "round_python": 0
+  },
+  {
+   "num": 3,
+   "den": 4,
+   "attendu": 1,
+   "round_python": 1
+  },
+  {
+   "num": -3,
+   "den": 8,
+   "attendu": 0,
+   "round_python": 0
+  },
+  {
+   "num": -2,
+   "den": 8,
+   "attendu": 0,
+   "round_python": 0
+  },
+  {
+   "num": -1,
+   "den": 8,
+   "attendu": 0,
+   "round_python": 0
+  },
+  {
+   "num": 0,
+   "den": 8,
+   "attendu": 0,
+   "round_python": 0
+  },
+  {
+   "num": 1,
+   "den": 8,
+   "attendu": 0,
+   "round_python": 0
+  },
+  {
+   "num": 2,
+   "den": 8,
+   "attendu": 0,
+   "round_python": 0
+  },
+  {
+   "num": 3,
+   "den": 8,
+   "attendu": 0,
+   "round_python": 0
+  }
+ ]
+}

@@ -1,0 +1,358 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""extraire_paquet.py — d'un export CORDIS et d'un id de projet, produit un paquet de faits
+au format « Sortie JSON pour pipeline » du SKILL TRANSPARENCE-EUROPE-VIGILANCE.
+
+Base : le jet Claude du 31/12 corrigé et piloté par la notice vivante REFERENTIEL.json
+(fichiers, séparateur, encodage, colonnes et FORMES ADMISES PAR COLONNE ensembles mesurés) —
+plus aucun nom de colonne codé en dur. La convention d'arrondi est DUPLIQUÉE ici à dessein
+(chaque script reste portable seul, frontière dure du skill) et le banc doré
+scripts/banc-parite-ratio.py garde les deux copies concordantes : c'est la voie choisie ce
+soir contre le statu quo sans gardien du jet (désaccord Q6 I-4 tranché ainsi).
+
+Usage : python3 extraire_paquet.py REFERENTIEL.json <dossier_csv> <id_projet> [--budget-chars N]
+Sortie : paquet JSON sur stdout, une ligne compacte ; codes 0 rendu / 2 refus nommé sur stderr.
+Chaînage de recette obligatoire : extraire > paquet.json && verifier_sortie_json.py paquet.json → 0.
+Le rc 0 du vérificateur dit forme et arithmétique locales, jamais vérité du monde.
+
+Lecture en DEUX passes : empreinte SHA256 complète (hashlib.fileobj, pass C rapide), puis
+balayage des lignes utiles. Simplicité sur ruse : 78 Mo × 2 en quelques secondes, mémoire bornée.
+
+DEC-0025 : ajout pur (ne remplace rien) ; vitesse moyenne — gros CSV streamé ligne à ligne,
+aucune accumulation du fichier entier en mémoire.
+"""
+import csv
+import hashlib
+import json
+import math
+import os
+import re
+import sys
+from fractions import Fraction
+
+SCHEMA_ATTENDU = "1.0"
+REGLES_FORME = {
+    "entier": re.compile(r"^-?\d+$"),
+    "virgule": re.compile(r"^-?\d+(,\d+)?$"),
+    "point": re.compile(r"^-?\d+(\.\d+)?$"),
+}
+
+
+def refus(msg):
+    print("[REFUS] %s" % msg, file=sys.stderr)
+    return 2
+
+
+def arrondi_plus_proche(x):
+    """Copie conforme de scripts/verifier_sortie_json.py l.53-57, surveillée par banc-parite-ratio.py."""
+    return int(math.floor(x + Fraction(1, 2))) if x >= 0 else -int(math.floor(-x + Fraction(1, 2)))
+
+
+def vers_centimes(valeur, formes):
+    """(centimes:int | None si vide, raison:str|None). Vide => null jamais 0."""
+    if valeur is None or valeur == "":
+        return None, "vide"
+    for nom in formes:
+        rx = REGLES_FORME.get(nom)
+        if rx and rx.fullmatch(valeur):
+            signe = -1 if valeur.startswith("-") else 1
+            net = valeur.lstrip("-")
+            if "," in net:
+                ent, _, dec = net.partition(",")
+            elif "." in net and nom == "point":
+                ent, _, dec = net.partition(".")
+            else:
+                ent, dec = net, ""
+            if len(dec) > 2:
+                return None, "plus de deux décimales (surface non mesurée)"
+            return signe * (int(ent) * 100 + int((dec + "00")[:2])), None
+    return None, "hors des formes admises pour cette colonne"
+
+
+def lire_notice(chemin_notice):
+    try:
+        with open(chemin_notice, encoding="utf-8") as f:
+            ref = json.load(f)
+    except (OSError, UnicodeError, json.JSONDecodeError) as e:
+        raise ValueError("notice : %s" % e)
+    if not isinstance(ref, dict):
+        raise ValueError("notice : racine non-objet")
+    if ref.get("schema_version") != SCHEMA_ATTENDU:
+        raise ValueError("schema_version %r inconnue du script (attendu %r) — jamais de repli silencieux"
+                         % (ref.get("schema_version"), SCHEMA_ATTENDU))
+    profils, colonnes = ref.get("profils_sources") or {}, ref.get("colonnes") or {}
+    out = {}
+    for cle, profil_nom in (("project", "cordis_h2020_project"), ("organization", "cordis_h2020_organization")):
+        p = profils.get(profil_nom)
+        if not isinstance(p, dict) or not p.get("fichier"):
+            raise ValueError("profil %s absent ou sans fichier dans la notice" % profil_nom)
+        cols_decl = colonnes.get(profil_nom) or {}
+        a_extraire = list(p.get("colonnes_a_extraire") or [])
+        pour_col = {}
+        for nom in a_extraire:
+            spec = cols_decl.get(nom)
+            if spec is None or spec.get("type") != "money_eur_centimes":
+                continue
+            formes = spec.get("formes_admises")
+            if not isinstance(formes, list) or not all(isinstance(x, str) and x in REGLES_FORME for x in formes):
+                raise ValueError("%s/%s : formes_admises invalides (vocabulaire {entier,virgule,point})" % (profil_nom, nom))
+            pour_col[nom] = formes
+        out[cle] = {
+            "nom_profil": profil_nom,
+            "fichier": p["fichier"],
+            "colonne_cle": p.get("colonne_cle") or "",
+            "separateur": p.get("separateur") or ";",
+            "encodage": p.get("encodage") or "utf-8",
+            "label_columns": [x for x in (p.get("label_columns") or []) if isinstance(x, str)],
+            "id_ligne_stable": [x for x in (p.get("id_ligne_stable") or []) if isinstance(x, str)],
+            "pin_sha": (p.get("pin_canonique") or {}).get("sha256"),
+            "montants": pour_col,
+        }
+    return ref, out
+
+
+def sha_fichier(chemin):
+    with open(chemin, "rb") as fobj:
+        h = hashlib.file_digest(fobj, "sha256").hexdigest()
+    return h, os.path.getsize(chemin)
+
+
+def lire_lignes(chemin, separateur):
+    """Génératrice (en_tetes, lignes) ; BOM absorbé à la lecture, signalé par prélecture de l'appelant."""
+    fh = open(chemin, encoding="utf-8-sig", newline="")
+    rdr = csv.reader(fh, delimiter=separateur)
+    try:
+        entetes = next(rdr)
+    except StopIteration:
+        fh.close()
+        return None, []
+    def suite():
+        for num, row in enumerate(rdr, start=2):
+            yield num, row
+        fh.close()
+    return entetes, suite()
+
+
+def verifier_en_tete(entetes, attendus, fichier):
+    manquant = [c for c in attendus if c not in entetes]
+    if manquant:
+        raise ValueError("%s : colonne(s) attendue(s) absente(s) ou de casse différente : %s"
+                         % (fichier, ", ".join(manquant)))
+
+
+def extraire(ref, profils, dossier, id_projet):
+    avertissements, limitations = [], []
+    provenance = {"projet_recherche": id_projet, "dossier": dossier}
+
+    projet_info = {}
+    montants_project = {}
+    pp = profils["project"]
+    chemin_p = os.path.join(dossier, pp["fichier"])
+    if not os.path.isfile(chemin_p):
+        raise ValueError("fichier introuvable : %s" % chemin_p)
+    sha_p, taille_p = sha_fichier(chemin_p)
+    provenance["sha256_%s" % pp["fichier"]] = sha_p
+    provenance["taille_%s" % pp["fichier"]] = taille_p
+    if pp["pin_sha"] and sha_p != pp["pin_sha"]:
+        limitations.append({"check": "pin_hors_notice", "reason": "%s lu %s, notice pinnée %s — millésime différent du canonique mesuré le 31/12" % (pp["fichier"], sha_p[:16], pp["pin_sha"][:16]),
+                            "consequence": "travail autorisé, divergence écrite dans le paquet ; les formes déclarées restent celles du pull mesuré"})
+    avec_bom = open(chemin_p, "rb").read(3) == b"\xef\xbb\xbf"
+    if avec_bom:
+        avertissements.append("BOM détecté sur %s — surface non mesurée le 31/12, lecture poursuivie en utf-8-sig" % pp["fichier"])
+        limitations.append({"check": "bom_detecte", "reason": "octets EF BB BF en tête de %s" % pp["fichier"], "consequence": "lecture poursuivie ; la notice porte la surface sans BOM mesurée ce jour-là"})
+    attendus_p = [pp["colonne_cle"]] + list(pp["montants"].keys()) + pp["label_columns"]
+    entetes, lignes = lire_lignes(chemin_p, pp["separateur"])
+    if entetes is None:
+        raise ValueError("%s : fichier vide ou sans en-tête" % pp["fichier"])
+    verifier_en_tete(entetes, attendus_p, pp["fichier"])
+    idx_cle = entetes.index(pp["colonne_cle"])
+    trouve = 0
+    for num, row in lignes:
+        if len(row) <= idx_cle or row[idx_cle] != id_projet:
+            continue
+        trouve += 1
+        projet_info = {"ligne_csv": num}
+        for nom in pp["label_columns"]:
+            j = entetes.index(nom)
+            projet_info[nom] = row[j] if j < len(row) else ""
+        for nom, formes in pp["montants"].items():
+            j = entetes.index(nom)
+            valeur = row[j] if j < len(row) else ""
+            cents, raison = vers_centimes(valeur, formes)
+            if raison == "hors des formes admises pour cette colonne" or (raison and raison.startswith("plus de deux")):
+                raise ValueError("%s ligne %d colonne %s : valeur %r refusée (%s)" % (pp["fichier"], num, nom, valeur[:40], raison))
+            montants_project[nom] = cents
+    if trouve != 1:
+        raise ValueError("%s : %d lignes pour l'id %s (exige exactement 1)" % (pp["fichier"], trouve, id_projet))
+
+    po = profils["organization"]
+    chemin_o = os.path.join(dossier, po["fichier"])
+    if not os.path.isfile(chemin_o):
+        raise ValueError("fichier introuvable : %s" % chemin_o)
+    sha_o, taille_o = sha_fichier(chemin_o)
+    provenance["sha256_%s" % po["fichier"]] = sha_o
+    provenance["taille_%s" % po["fichier"]] = taille_o
+    if po["pin_sha"] and sha_o != po["pin_sha"]:
+        limitations.append({"check": "pin_hors_notice", "reason": "%s lu %s, notice pinnée %s" % (po["fichier"], sha_o[:16], po["pin_sha"][:16]),
+                            "consequence": "travail autorisé, divergence écrite"})
+    avec_bom_o = open(chemin_o, "rb").read(3) == b"\xef\xbb\xbf"
+    if avec_bom_o:
+        avertissements.append("BOM détecté sur %s — lecture poursuivie en utf-8-sig" % po["fichier"])
+    attendus_o = [po["colonne_cle"]] + list(po["montants"].keys()) + po["id_ligne_stable"] + po["label_columns"]
+    entetes_o, lignes_o = lire_lignes(chemin_o, po["separateur"])
+    if entetes_o is None:
+        raise ValueError("%s : fichier vide ou sans en-tête" % po["fichier"])
+    verifier_en_tete(entetes_o, attendus_o, po["fichier"])
+    idx_cle_o = entetes_o.index(po["colonne_cle"])
+    parts = []
+    for num, row in lignes_o:
+        if len(row) <= idx_cle_o or row[idx_cle_o] != id_projet:
+            continue
+        ident = ":".join((row[entetes_o.index(c)] if entetes_o.index(c) < len(row) else "?") for c in po["id_ligne_stable"]) or ("ligne-%d" % num)
+        libelle = ""
+        for nom in po["label_columns"]:
+            j = entetes_o.index(nom)
+            if j < len(row) and row[j]:
+                libelle = row[j]
+                break
+        pour_part = {}
+        for nom, formes in po["montants"].items():
+            j = entetes_o.index(nom)
+            valeur = row[j] if j < len(row) else ""
+            cents, raison = vers_centimes(valeur, formes)
+            if raison and raison not in ("vide",):
+                raise ValueError("%s ligne %d colonne %s : valeur %r refusée (%s)" % (po["fichier"], num, nom, valeur[:40], raison))
+            pour_part[nom] = cents
+        parts.append({"num_ligne": num, "identifiant_source": ident, "libellé": libelle, "montants": pour_part})
+    if not parts:
+        raise ValueError("%s : aucune ligne pour l'id %s (exige au moins 1 partenaire)" % (po["fichier"], id_projet))
+
+    faits = []
+    net_ids = []
+    n = 0
+    null_nette = []
+    for part in parts:
+        net = part["montants"].get("netEcContribution")
+        if net is None:
+            null_nette.append(part["identifiant_source"])
+        faits.append({"id": None, "valeur_net_cents_pour_id_interne": net, "part": part})
+    # ids F* séquentiels façon spécimen canonique
+    for fait in faits:
+        n += 1
+        fait_de_clair = {"id": "F%d" % n}
+        p = fait["part"]
+        fait_de_clair.update({
+            "value_cents": fait["valeur_net_cents_pour_id_interne"],
+            "libellé": p["libellé"],
+            "evidence": {"source_id": "S_ORG", "locator": "%s, ligne %d, colonne netEcContribution (%s)" % (po["fichier"], p["num_ligne"], p["identifiant_source"])},
+            "note_extraction": "cellule vide rendue null — jamais zéro inventé" if fait["valeur_net_cents_pour_id_interne"] is None else "lecture directe de la cellule",
+        })
+        faits[n - 1] = fait_de_clair
+        if fait_de_clair["value_cents"] is not None:
+            net_ids.append(fait_de_clair["id"])
+
+    plafond = montants_project.get("ecMaxContribution")
+    cout_total = montants_project.get("totalCost")
+    n += 1
+    fait_plafond_id = "F%d" % n
+    faits.append({"id": fait_plafond_id, "value_cents": plafond, "libellé": "plafond CORDIS ecMaxContribution",
+                  "evidence": {"source_id": "S_PROJ", "locator": "%s, ligne %d, colonne ecMaxContribution" % (pp["fichier"], projet_info.get("ligne_csv"), )}})
+    n += 1
+    fait_cout_id = "F%d" % n
+    faits.append({"id": fait_cout_id, "value_cents": cout_total, "libellé": "coût total CORDIS totalCost",
+                  "evidence": {"source_id": "S_PROJ", "locator": "%s, ligne %d, colonne totalCost" % (pp["fichier"], projet_info.get("ligne_csv"))}})
+
+    claims = []
+    c_seq = 0
+
+    def ajouter_claim(op, ops, res, question):
+        nonlocal c_seq
+        c_seq += 1
+        claim_id = "C%d" % c_seq
+        # Arbitrage du 31/12 nuit (mot de Fabrice « je ne sais pas ce que c'est, quelle est la
+        # bonne façon ») : le STATUT porte le jugement éditorial, jamais l'arithmétique — il reste
+        # en suspens jusqu'à relecture humaine (position NEMO du 31/12 tenue pour le statut visible).
+        # Ce que la machine certifie voyage séparément : computation exacte + rc 0 du vérificateur
+        # + empreintes des sources dans provenance. Le rc 0 dit forme et arithmétique, pas vérité du monde.
+        claims.append({"id": claim_id, "label": "calculation", "status": "undetermined", "confidence": "low",
+                       "text": "Calcul local recalculable (%s sur %d opérandes) — certifié forme+arithmétique quand le paquet passe verifier_sortie_json rc 0 ; statut en suspens tant qu'une relecture humaine n'a pas eu lieu." % (op, len(ops)),
+                       "question visée": question,
+                       "computation": {"operation": op, "operands": ops, "result_cents": res},
+                       "evidence": [c for c in ([{"source_id": "S_ORG", "locator": "lignes partenaires listées dans les faits établis"}] if op == "somme" else [])] or [{"source_id": "S_PROJ", "locator": "%s colonne(s) source des deux opérandes, lignes nommées dans les faits" % pp["fichier"]}]})
+        return claim_id
+
+    nets_valides = [fait for fait in faits if fait["id"] in net_ids and isinstance(fait["value_cents"], int)]
+    if len(nets_valides) >= 2:
+        somme_clair = sum(int(fait["value_cents"]) for fait in nets_valides)
+        ajouter_claim("somme", net_ids, somme_clair, "La somme des contributions nettes retombe-t-elle sur le plafond ?")
+    elif null_nette or not nets_valides:
+        limitations.append({"check": "part_vide_somme", "reason": "au moins une part nette est vide/null (%d concernée(s), premières : %s)" % (len(null_nette), ", ".join(null_nette[:5])),
+                            "consequence": "aucune somme rendue ; jamais de 0 silencieux — relecture humaine pour compléter"})
+    if plafond is None or cout_total is None:
+        qui = "plafond" if plafond is None else "coût total"
+        limitations.append({"check": "operande_vide_ratio", "reason": "opérande %s vide/null dans project.csv" % qui,
+                            "consequence": "ratio plafond/coût non calculé, limitation nommée — pas de 0 inventé"})
+    elif cout_total == 0:
+        limitations.append({"check": "diviseur_nul", "reason": "totalCost = 0 centimes", "consequence": "ratio non calculé (division par zéro refusée)"})
+    else:
+        ratio_clair = arrondi_plus_proche(Fraction(plafond * 100, cout_total))
+        ajouter_claim("ratio", [fait_plafond_id, fait_cout_id], ratio_clair, "Quelle part du coût total tient le plafond UE ?")
+
+    limitations.insert(0, {"check": "veracite_des_donnees",
+                           "reason": "le paquet certifie la fidélité de lecture et l'arithmétique locale, pas la véracité des données publiées par l'administration",
+                           "consequence": "relecture humaine obligatoire avant toute publication"})
+
+    provenance.update({
+        "date_extraction_utc": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(timespec="seconds"),
+        "sha256_notice": sha_fichier(os.environ.get("_AVI_NOTICE_PATH", "/dev/stdin"))[0] if False else None,
+        "revision_notice": (ref.get("meta") or {}).get("revision"),
+    })
+    paquet = {"projet": projet_info.get("title") or id_projet,
+             "identifiant_projet": id_projet,
+             "established_facts": faits,
+             "claims": claims,
+             "limitations": limitations,
+             "provenance": provenance}
+    return paquet, avertissements
+
+
+def main(argv):
+    opts = []
+    budget = None
+    i = 0
+    while i < len(argv):
+        if argv[i] == "--budget-chars":
+            if i + 1 >= len(argv) or not argv[i + 1].isdigit():
+                print("[REFUS] --budget-chars exige un entier", file=sys.stderr)
+                return 2
+            budget = int(argv[i + 1])
+            i += 2
+            continue
+        opts.append(argv[i])
+        i += 1
+    if len(opts) != 3:
+        print("USAGE : python3 extraire_paquet.py REFERENTIEL.json <dossier_csv> <id_projet> [--budget-chars N]", file=sys.stderr)
+        return 2
+    notice_chemin, dossier, id_projet = opts
+    try:
+        ref, profils = lire_notice(notice_chemin)
+        sha_notice, _ = sha_fichier(notice_chemin)
+        paquet, avert = extraire(ref, profils, dossier, id_projet)
+        paquet["provenance"]["sha256_notice"] = sha_notice
+    except ValueError as e:
+        return refus(str(e))
+    for a in avert:
+        print("[AVERTISSEMENT] %s" % a, file=sys.stderr)
+    rendu = json.dumps(paquet, ensure_ascii=False, separators=(",", ":"))
+    if budget is not None:
+        nch, nb = len(rendu), len(rendu.encode("utf-8"))
+        msg = "taille paquet : %d caractères, %d octets (%s) — estimation en caractères, pas un compte de jetons ; aucune économie promise avant mesure multi-missions" % (nch, nb, "dans le budget" if nch <= budget else "AU-DELÀ du budget %d demandé" % budget)
+        if nch > budget:
+            msg = "[AVERTISSEMENT] " + msg
+        print(msg, file=sys.stderr)
+    print(rendu)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

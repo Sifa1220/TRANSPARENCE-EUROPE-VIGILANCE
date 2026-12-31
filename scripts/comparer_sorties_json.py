@@ -1,0 +1,309 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""comparer_sorties_json.py — localise les écarts entre deux « Sortie JSON pour pipeline ».
+
+LIGNE ROUGE : ce comparateur ne dit JAMAIS qui a raison — il localise.
+Python standard seul ; le référentiel est FACULTATIF (sans lui, politique prudente codée ici).
+Codes alignés sur verifier_sortie_json.py : 0 RAS, 1 écarts ou avertissements, 2 erreur.
+"""
+import fnmatch
+import hashlib
+import json
+import sys
+
+SCHEMA_ATTENDU = "1.0"
+DEFAUT_ALIAS = ["question visée", "question_visee", "question"]
+DEFAUT_REDACTION = ["text", "rationale", "libellé", "piece_decisive", "pièce décisive"]
+
+
+def refus(message):
+    print("[REFUS] %s" % message)
+    return 2
+
+
+def lire_json(chemin):
+    try:
+        with open(chemin, encoding="utf-8") as f:
+            doc = json.load(f)
+    except (OSError, UnicodeError, json.JSONDecodeError) as e:
+        raise ValueError("lecture %s : %s" % (chemin, e))
+    if not isinstance(doc, dict):
+        raise ValueError("%s : la racine doit être un objet JSON" % chemin)
+    return doc
+
+
+def sha256_fichier(chemin):
+    h = hashlib.sha256()
+    with open(chemin, "rb") as f:
+        for bloc in iter(lambda: f.read(1 << 20), b""):
+            h.update(bloc)
+    return h.hexdigest()
+
+
+def dump_stable(obj):
+    return json.dumps(obj, sort_keys=True, ensure_ascii=False)
+
+
+def canon_evidence(ev):
+    """Un evidence objet équivaut à une liste d'un seul élément portant cet objet."""
+    if isinstance(ev, list) and len(ev) == 1 and isinstance(ev[0], dict):
+        return ev[0]
+    return ev
+
+
+def retirer_redactionnels(obj, champs, compteur):
+    if isinstance(obj, dict):
+        sortie = {}
+        for k, v in obj.items():
+            if k in champs:
+                compteur.append(k)
+                continue
+            sortie[k] = retirer_redactionnels(v, champs, compteur)
+        return sortie
+    if isinstance(obj, list):
+        return [retirer_redactionnels(x, champs, compteur) for x in obj]
+    return obj
+
+
+class Ignoreur:
+    def __init__(self, motifs):
+        self.motifs = list(motifs)
+        self.vus = set()
+
+    def ignore(self, chemin):
+        for i, motif in enumerate(self.motifs):
+            if fnmatch.fnmatch(chemin, motif) or chemin == motif or chemin.startswith(motif + "/"):
+                self.vus.add(i)
+                return True
+        return False
+
+    def jamais_rencontrees(self):
+        return [m for i, m in enumerate(self.motifs) if i not in self.vus]
+
+
+def cle_claim(claim, alias):
+    comp = claim.get("computation")
+    if isinstance(comp, dict) and comp.get("operation") is not None:
+        op = str(comp.get("operation"))
+        operands = comp.get("operands") or []
+        ops = sorted(dump_stable(o) for o in operands) if op == "somme" else [dump_stable(o) for o in operands]
+        return ("C", op, tuple(ops))
+    for nom in alias:
+        texte = claim.get(nom)
+        if isinstance(texte, str) and texte.strip():
+            return ("Q", nom, texte.strip())
+    return None
+
+
+def pointer(base, i_a, i_b):
+    if i_a == i_b:
+        return "%s/%d" % (base, i_a)
+    return "A:%s/%d B:%s/%d" % (base, i_a, base, i_b)
+
+
+def walk(a, b, chemin, ecarts, ignor):
+    if ignor.ignore(chemin):
+        return
+    if isinstance(a, dict) and isinstance(b, dict):
+        for k in sorted(set(a) | set(b)):
+            sous = "%s/%s" % (chemin, k)
+            if k not in a:
+                ecarts.append((sous, "présent seulement dans B", repr(b[k])[:60], None))
+            elif k not in b:
+                ecarts.append((sous, "présent seulement dans A", repr(a[k])[:60], None))
+            else:
+                walk(a[k], b[k], sous, ecarts, ignor)
+        return
+    if isinstance(a, list) and isinstance(b, list):
+        if chemin.endswith("/evidence"):
+            walk(canon_evidence(a), canon_evidence(b), chemin, ecarts, ignor)
+            return
+        si_a, si_b = sorted(map(dump_stable, a)), sorted(map(dump_stable, b))
+        if si_a != si_b:
+            ecarts.append((chemin, "liste dissemblable (A %d éléments, B %d)" % (len(a), len(b)), dump_stable(a)[:80], dump_stable(b)[:80]))
+        return
+    if type(a) is not type(b):
+        def nomme(v):
+            return "booléen" if isinstance(v, bool) else type(v).__name__
+        ecarts.append((chemin, "TYPE différent (%s vs %s)" % (nomme(a), nomme(b)), repr(a)[:60], repr(b)[:60]))
+        return
+    if a != b:
+        ecarts.append((chemin, "valeur différente", repr(a)[:60], repr(b)[:60]))
+
+
+def appairer_semantique(doc_a, doc_b, nom, clef_fn, ecarts, nom_entree):
+    """Clé sémantique d'abord ; les solos à clé connue se rattrapent par rang — un seul
+    écart pointé pour un défaut, jamais la scission « SEUL dans A + SEUL dans B ».
+    nom = clé du dictionnaire ; les pointeurs affichés portent le chemin '/nom/...'."""
+    base = "/" + nom
+    mapa, mapb = {}, {}
+    for lettres, doc, cible in (("A", doc_a, mapa), ("B", doc_b, mapb)):
+        liste = doc.get(nom) or []
+        for i, item in enumerate(liste):
+            if not isinstance(item, dict):
+                ecarts.append(("%s/%d (dans %s)" % (base, i, lettres), "entrée non-objet dans la liste", None, None))
+                continue
+            cle = clef_fn(item)
+            if cle is None:
+                ecarts.append(("%s/%d (dans %s)" % (base, i, lettres), "%s sans clé sémantique (ni computation ni question visée reconnue)" % nom_entree, None, None))
+                continue
+            if cle in cible:
+                raise ValueError("%s : deux entrées même clé dans le document %s — jamais d'appariement silencieux" % (base, lettres))
+            cible[cle] = i
+    paires = [(mapa[c], mapb[c]) for c in sorted(set(mapa) & set(mapb), key=dump_stable)]
+    solos_a, solos_b = sorted(i for c, i in mapa.items() if c not in mapb), sorted(j for c, j in mapb.items() if c not in mapa)
+    n = min(len(solos_a), len(solos_b))
+    paires.extend(zip(solos_a[:n], solos_b[:n]))
+    for i in solos_a[n:]:
+        ecarts.append(("%s/%d (dans A)" % (base, i), "présente seulement dans A", dump_stable(doc_a[nom][i])[:80], None))
+    for j in solos_b[n:]:
+        ecarts.append(("%s/%d (dans B)" % (base, j), "présente seulement dans B", None, dump_stable(doc_b[nom][j])[:80]))
+    return paires
+
+
+def comparer(a_path, b_path, ref_path, mode_force):
+    doc_a = lire_json(a_path)
+    doc_b = lire_json(b_path)
+
+    alias, redaction, ignores, mode = DEFAUT_ALIAS, DEFAUT_REDACTION, [], "audit"
+    ref_sha = "-"
+    if ref_path:
+        ref = lire_json(ref_path)
+        if ref.get("schema_version") != SCHEMA_ATTENDU:
+            return refus("schema_version %r inconnue du comparateur (attendu %r)" % (ref.get("schema_version"), SCHEMA_ATTENDU))
+        conf = ref.get("comparison")
+        if not isinstance(conf, dict):
+            return refus("section comparison absente ou invalide dans la notice")
+        if conf.get("mode_defaut") in ("audit", "strict"):
+            mode = conf.get("mode_defaut")
+        if isinstance(conf.get("alias_cles_question"), list):
+            alias = [x for x in conf["alias_cles_question"] if isinstance(x, str)] or DEFAUT_ALIAS
+        if isinstance(conf.get("champs_redactionnels_audit"), list):
+            redaction = [x for x in conf["champs_redactionnels_audit"] if isinstance(x, str)] or DEFAUT_REDACTION
+        if isinstance(conf.get("ignore_paths"), list):
+            ignores = [x for x in conf["ignore_paths"] if isinstance(x, str)]
+        ref_sha = sha256_fichier(ref_path)
+    if mode_force in ("audit", "strict"):
+        mode = mode_force
+
+    compteur = []
+    a_cmp = retirer_redactionnels(doc_a, redaction, compteur) if mode == "audit" else doc_a
+    b_cmp = retirer_redactionnels(doc_b, redaction, compteur) if mode == "audit" else doc_b
+    ignor = Ignoreur(ignores)
+    ecarts = []
+
+    try:
+        for lettres, doc in (("A", doc_a), ("B", doc_b)):
+            ids = [dump_stable(f.get("id")) for f in (doc.get("established_facts") or [])]
+            if len(ids) != len(set(ids)):
+                return refus("document %s : ids d'established_facts dupliqués — jamais d'appariement silencieux" % lettres)
+
+        paires_faits = appairer_semantique(a_cmp, b_cmp, "established_facts", lambda f: ("F", dump_stable(f.get("id"))) if f.get("id") is not None else None, ecarts, "fait établi")
+        for i, j in paires_faits:
+            walk(a_cmp["established_facts"][i], b_cmp["established_facts"][j], pointer("/established_facts", i, j), ecarts, ignor)
+
+        paires_claims = appairer_semantique(a_cmp, b_cmp, "claims", lambda c: cle_claim(c, alias), ecarts, "claim")
+        for i, j in paires_claims:
+            walk(a_cmp["claims"][i], b_cmp["claims"][j], pointer("/claims", i, j), ecarts, ignor)
+
+        # hypotheses : groupees par la cle resolue de leur claim porteur via la carte d'alignement.
+        # Les ids ne voyagent pas entre rendus differents (mesure 31/12) ; une chaine brute ou la
+        # position produirait du bruit sur chaque hypothese.
+        align, align_inv = {}, {}
+        for i, j in paires_claims:
+            align[i] = j
+            align_inv[j] = i
+
+        def groupes_hyp(doc, claims, mapping_carriere):
+            g = {}
+            for i, h in enumerate(doc.get("hypotheses") or []):
+                if not isinstance(h, dict):
+                    ecarts.append(("/hypotheses/%d" % i, "entrée non-objet", None, None))
+                    continue
+                cid = str(h.get("claim_id"))
+                carriere = mapping_carriere.get(cid)
+                if carriere is None:
+                    cle_g = "CARTE-INCONNU"
+                else:
+                    cle_g = dump_stable(cle_claim(claims[carriere], alias))
+                g.setdefault(cle_g, []).append((i, dump_stable(h)))
+            return g
+
+        mapa_a = {str(c.get("id")): i for i, c in enumerate(doc_a.get("claims") or []) if isinstance(c, dict) and c.get("id") is not None}
+        mapa_b = {str(c.get("id")): j for j, c in enumerate(doc_b.get("claims") or []) if isinstance(c, dict) and c.get("id") is not None}
+        ga = groupes_hyp(a_cmp, a_cmp.get("claims") or [], mapa_a)
+        gb = groupes_hyp(b_cmp, b_cmp.get("claims") or [], mapa_b)
+        for cle_g in sorted(set(ga) | set(gb)):
+            da = [x for _, x in ga.get(cle_g, [])]
+            db = [x for _, x in gb.get(cle_g, [])]
+            if sorted(da) != sorted(db):
+                ia = ",".join(str(i) for i, _ in ga.get(cle_g, []))
+                jb = ",".join(str(j) for j, _ in gb.get(cle_g, []))
+                ecarts.append(("hypothèses liées au claim %s : A[/hypotheses/%s] B[/hypotheses/%s]" % (cle_g[:40], ia or "-", jb or "-"),
+                               "dissemblables (A %d, B %d)" % (len(da), len(db)), dump_stable(da)[:80], dump_stable(db)[:80]))
+
+        lims_a = sorted(map(dump_stable, a_cmp.get("limitations") or []))
+        lims_b = sorted(map(dump_stable, b_cmp.get("limitations") or []))
+        if lims_a != lims_b:
+            ecarts.append(("/limitations", "multiset dissemblable (A %d, B %d)" % (len(lims_a), len(lims_b)), dump_stable(lims_a)[:80], dump_stable(lims_b)[:80]))
+
+        hors = {"established_facts", "claims", "hypotheses", "limitations"}
+        for k in sorted((set(a_cmp) | set(b_cmp)) - hors):
+            sous = "/%s" % k
+            if k not in a_cmp:
+                ecarts.append((sous, "présent seulement dans B", repr(b_cmp[k])[:60], None))
+            elif k not in b_cmp:
+                ecarts.append((sous, "présent seulement dans A", repr(a_cmp[k])[:60], None))
+            else:
+                walk(a_cmp[k], b_cmp[k], sous, ecarts, ignor)
+    except ValueError as e:
+        return refus(str(e))
+
+    jamais = ignor.jamais_rencontrees()
+    print("# comparaison %s vs %s — mode %s" % (a_path, b_path, mode))
+    print("# sha256(A)=%s\n# sha256(B)=%s\n# sha256(notice)=%s" % (sha256_fichier(a_path), sha256_fichier(b_path), ref_sha))
+    if mode == "audit":
+        passes = ", ".join(sorted(set(compteur))) if compteur else "aucun"
+        print("# champs rédactionnels passés sous audit : %d (%s)" % (len(compteur), passes))
+    for motif in jamais:
+        print("[AVERTISSEMENT] ignore_paths jamais rencontré : %s" % motif)
+    if ecarts:
+        print("[ÉCARTS] %d — le comparateur localise, il ne tranche pas :" % len(ecarts))
+        for chemin, motif, va, vb in ecarts:
+            ligne = "[ÉCART] %s : %s" % (chemin, motif)
+            if va is not None and vb is not None:
+                ligne += " (A=%s | B=%s)" % (va, vb)
+            print(ligne)
+        return 1
+    if jamais:
+        return 1
+    print("[RAS] aucun écart sur le périmètre comparé.")
+    return 0
+
+
+def main():
+    argv = sys.argv[1:]
+    mode_force = None
+    positionnels = []
+    i = 0
+    while i < len(argv):
+        if argv[i] == "--mode":
+            if i + 1 >= len(argv) or argv[i + 1] not in ("audit", "strict"):
+                print("USAGE : --mode audit|strict")
+                return 2
+            mode_force = argv[i + 1]
+            i += 2
+            continue
+        positionnels.append(argv[i])
+        i += 1
+    if len(positionnels) < 2 or len(positionnels) > 3:
+        print("USAGE : python3 comparer_sorties_json.py A.json B.json [REFERENTIEL.json] [--mode audit|strict]")
+        return 2
+    try:
+        return comparer(positionnels[0], positionnels[1], positionnels[2] if len(positionnels) == 3 else None, mode_force)
+    except ValueError as e:
+        return refus(str(e))
+
+
+if __name__ == "__main__":
+    sys.exit(main())
