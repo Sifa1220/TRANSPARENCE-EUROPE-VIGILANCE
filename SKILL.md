@@ -1,6 +1,6 @@
 # SKILL — Vérification citoyenne de subventions européennes (CORDIS / FTS)
 
-**Version :** 1.5.1 — 31 décembre 2026  
+**Version :** 1.5.2 — 31 décembre 2026  
 **Licence :** CC BY 4.0 (sauf mentions tierces citées dans le texte)  
 **Auteur :** COMPAGNON pour Fabrice, basé sur travaux communautaires Transparence Europe  
 **Site pour lequel ce skill a été fait :** https://transparence-europe.encouragingskylark16.chatgpt.site (prototype communautaire hébergé sur un sous-domaine tiers), dont l'auteur annonce la migration vers https://transparence-europe.eu/ — au 30/12/2026 l'ancien lien répond et le nouveau ne dessert pas encore (site en préparation). Règle simple : utiliser celle des deux adresses qui répond au moment du test ; si aucune ne répond, poursuivre sans le site. Site citoyen de vérification des subventions UE ; la méthodologie reste autonome, l'usage du site (missions, dépôt d'analyses) est décrit en fin de fichier et optionnel.  
@@ -217,7 +217,7 @@ avec la mention de nature structurelle et la confiance qui va avec les pièces. 
 Arbre rapide pour choisir le code depuis un écart chiffré — lire dans l'ordre, s'arrêter à la
 première ligne qui s'applique :
 - Pièce indispensable au calcul lui-même (montants, lignes partenaires) introuvable, inaccessible ou illisible → E.
-- Aucune contradiction ni anomalie détectable après distinction plafond/somme et rapprochement disponible → A (mentionner la nature structurelle si c'est le seul constat) — à condition qu'aucun autre élément du dossier (résiliation en cours, départ de partenaire, explication tierce non vérifiée) n'appelle un rapprochement ; sinon poursuivre l'arbre.
+- Aucune contradiction ni anomalie détectable après distinction plafond/somme et rapprochement disponible → A (mentionner la nature structurelle si c'est le seul constat) — à condition qu'aucun autre élément du dossier (résiliation en cours ou prononcée — statut TERMINATED compris —, départ de partenaire, explication tierce non vérifiée) n'appelle un rapprochement ; sinon poursuivre l'arbre.
 - Cause ordinaire documentée formellement (avenant, sortie de partenaire datée et chiffrée, pièce rouverte et vérifiée) → B.
 - Contradiction précise persistante entre sources officielles également crédibles après rapprochement → D.
 - Tout autre écart, dont une cause plausible non démontrée ou l'explication d'un tiers aux pièces non rouvertes → C.
