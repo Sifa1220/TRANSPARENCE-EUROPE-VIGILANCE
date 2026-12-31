@@ -1,6 +1,6 @@
 # Contribuer
 
-Cinq fichiers vivent à la racine : `SKILL.md` (la méthodologie complète), `README.md` (le mode d'emploi), `LICENSE` (le texte juridique complet CC BY 4.0, identifié automatiquement par GitHub), `NOTICE.md` (portée du dépôt, exception tiers, attribution demandée), `CONTRIBUTING.md` (ce fichier).
+Sept fichiers vivent à la racine : `SKILL.md` (la méthodologie complète), `README.md` (le mode d'emploi), `LICENSE` (le texte juridique complet CC BY 4.0, identifié automatiquement par GitHub), `NOTICE.md` (portée du dépôt, exception tiers, attribution demandée), `CONTRIBUTING.md` (ce fichier), plus deux annexes optionnelles du protocole aero-te : `MODEL-FICHE-GENEALOGIE.md` (fiche de généalogie par dossier) et `PROCEDURE-MARCHE-ARRIERE.md` (contre-passager). `SKILL.md` reste auto-suffisant sans les annexes.
 
 ## Voies de contribution
 

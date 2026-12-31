@@ -1,0 +1,75 @@
+# PROCEDURE-MARCHE-ARRIERE — le contre-passager du protocole
+(annexe optionnelle du dépôt — protocole aero-te ; CC BY 4.0 comme le dépôt. `SKILL.md` reste auto-suffisant sans ce fichier.)
+
+## Principe
+Prendre un chiffre quelconque dans une analyse PUBLIÉE et le remonter maillon par maillon jusqu'à la
+borne basse de sa chaîne, SANS aide de l'auteur. Si la chaîne casse quelque part, la fiche a un trou.
+C'est le test qui prouve que la généalogie tient — comme on teste une hypothèse d'accident en
+reconstituant la pièce défaillante vie par vie. Pour une chaîne sur export brut local, la borne basse
+est un offset absolu avec ses octets ; pour une fiche web ou un PDF, elle reste la source primaire
+citée (étape 0).
+
+## Les six pas
+1. Partir du chiffre publié (phrase du corps déposé ou de l'avis analysé, avec son [n] de source).
+2. Localiser le CORPS : nombre de caractères réellement relu, phrase retrouvée au grep -F.
+3. Identifier la SOMME qui produit ce chiffre : script nommé + convention de séparateurs inspectée
+   puis citée PAR fichier.
+4. Retracer les LIGNES qui composent la somme : offsets des champs dans la ligne source.
+5. Nommer la BORNE BASSE : pour un export CSV/JSON, offset absolu des chiffres du centime dans le
+   fichier minerai, contenu relu en hex ; pour une source web/PDF, référence primaire complète
+   consultée.
+6. Conclure : la reconstruction retombe sur le chiffre publié (chaîne tenue) ou non (trou nommé).
+
+Ordre de jeu recommandé quand la borne basse est un offset : commencer par le pas 5 (c'est l'ancre —
+la plus dure à poser), puis vérifier les pas 4 à 1 dans l'ordre montant. Le spécimen ci-dessous joue
+ainsi.
+
+## Spécimen joué le 30/12/2026 — dossier FTS2025-4500104149_00010, écart de 0,49 EUR
+Chiffre publié retenu : un écart de 0,49 EUR relevé sur ce dossier par un audit externe indépendant
+publié (qualifié d'anomalie non expliquée, confiance élevée par cet auditeur). Condition du test
+remplie par construction : le chiffre ne vient pas de l'auteur de la chaîne vérifiée. La qualification
+portée par l'audit tiers n'est ni jugée ni reprise ici — seule sa reproduction arithmétique est testée
+(mode contre-expertise du SKILL.md : pièces du tiers non rouvertes = verdict au mieux C). Périmètre :
+la ligne de l'export portant cette clé, telle que ciblée par le script.
+
+Pas 1-2 joués d'abord en tête : le chiffre publié est l'écart 0,49 EUR tel que rapporté ; son corps
+est la ligne du dossier correspondante dans l'export officiel. Pas 5 ensuite (l'ancre), puis
+vérification montante, par un script déterministe de reconstruction (aucun réseau, Decimal strict ;
+relancé : mêmes sorties) :
+
+- Minerai : export officiel public `2025_FTS_dataset_en.csv` — taille 81 781 874 octets,
+  sha256 744489b877f16d218a57cfded3b5e0e994d4c2d16ceb6a0b5f5112abaf56ec20 (revérifié à chaque
+  relance). Correspondance de clés : la clé CSV brute « 4500104149.00010, » désigne le même dossier
+  que la référence publique FTS2025-4500104149_00010 (numéro de projet . numéro de partie).
+- Ligne cible : offset absolu début 22 791 694, longueur 913 octets. Le bénéficiaire de la ligne est
+  identifié par la clé CSV et son offset ; son nom (champ public du jeu de données) n'est pas reproduit
+  ici — citation minimale : seuls les champs qui servent la chaîne sont cités, y compris dans cette
+  documentation.
+- Champs source (header relu, index csv standard) :
+  - col 19 « Beneficiary's estimated contracted amount (EUR) » = "252,001.51" — premier octet de la
+    valeur à l'offset absolu 22 791 881 ; contenu relu b'"252,001.51"' = hex
+    22 32 35 32 2c 30 30 31 2e 35 31 22 ; les octets de la fraction décimale « 51 » aux offsets
+    22 791 890-22 791 892, hex 35 31 22 ('5', '1', guillemet fermant).
+  - col 23 « Commitment total amount (EUR) (A+B) » = "252,002.00" — à l'offset absolu 22 791 938 ;
+    contenu relu b'"252,002.00"' = hex 22 32 35 32 2c 30 30 32 2e 30 30 22.
+  - col 24 « Commitment consumed amount (EUR) » = "252,001.51" (même valeur que la col 19 sur cette
+    ligne).
+- Convention nommée pour CE fichier après inspection d'en-tête et d'échantillon numérique (étape 1 du
+  SKILL.md) : virgules = séparateurs de milliers, point = décimale — distincte de la convention CORDIS
+  observée (point-virgule + virgule décimale). Le retrait des séparateurs de milliers sur ces valeurs
+  laisse Decimal exact au centime.
+- Reconstruction : 252 002,00 − 252 001,51 = 0,49 EUR — retombe exactement sur le chiffre publié.
+
+Verdict de la marche arrière : CHAÎNE TENUE — du chiffre public à la borne basse en octets nommés,
+sans aide de l'auteur. Les deux montants se reconstruisent au centime depuis l'export officiel ;
+l'écart de 0,49 EUR est un fait arithmétique reproduit. Ce que l'audit tiers en a conclu relève de son
+jugement, pas de ce test : on identifie la non-concordance chiffrée et ses pièces, on ne désigne
+personne et on ne qualifie pas la lecture d'un autre.
+
+## Ce que le spécimen apprend à la procédure
+- La borne basse d'une chaîne sur export brut est un OFFSET ABSOLU + des OCTETS RELUS EN HEX dans le
+  fichier minerai ; tant qu'elle manque, le maillon des sommes reste une affirmation, pas une preuve.
+- Un fichier officiel peut porter la convention INVERSE du voisin (FTS vs CORDIS) : la convention
+  s'inspecte et se nome PAR fichier, jamais héritée « du domaine ».
+- Le test marche aussi sur un chiffre produit par un tiers — c'est là qu'il est utile : il sépare ce
+  qui se reproduit ou non (les chiffres) de ce qui se juge ailleurs (les qualifications).

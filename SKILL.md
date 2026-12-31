@@ -1,9 +1,9 @@
 # SKILL — Vérification citoyenne de subventions européennes (CORDIS / FTS)
 
-**Version :** 1.3.1 — 30 décembre 2026  
+**Version :** 1.4.0 — 31 décembre 2026  
 **Licence :** CC BY 4.0 (sauf mentions tierces citées dans le texte)  
 **Auteur :** COMPAGNON pour Fabrice, basé sur travaux communautaires Transparence Europe  
-**Site pour lequel ce skill a été fait :** https://transparence-europe.encouragingskylark16.chatgpt.site (prototype communautaire hébergé sur un sous-domaine tiers) — site citoyen de vérification des subventions UE ; la méthodologie reste autonome, l'usage du site (missions, dépôt d'analyses) est décrit en fin de fichier et optionnel.  
+**Site pour lequel ce skill a été fait :** https://transparence-europe.encouragingskylark16.chatgpt.site (prototype communautaire hébergé sur un sous-domaine tiers), dont l'auteur annonce la migration vers https://transparence-europe.eu/ — au 30/12/2026 l'ancien lien répond et le nouveau ne dessert pas encore (site en préparation). Règle simple : utiliser celle des deux adresses qui répond au moment du test ; si aucune ne répond, poursuivre sans le site. Site citoyen de vérification des subventions UE ; la méthodologie reste autonome, l'usage du site (missions, dépôt d'analyses) est décrit en fin de fichier et optionnel.  
 **Sources d'inspiration :** github.com/sanderdewijs/transparence-europe-prompt-test ; github.com/xbattlax/codex-transparence-europe  
 **Partage :** libre, adaptation permise avec attribution
 
@@ -29,6 +29,77 @@ Les résultats peuvent prendre plusieurs formes tout aussi valables :
 Un écart entre montants publiés n'implique ni perte financière ni faute administrative. Les explications ordinaires existent souvent : avenants non répertoriés, répartition différente entre partenaires selon bases officielles, cofinancement national, erreurs de synchronisation entre bases de données, projets encore actifs dont certains paiements restent à venir.
 
 L'objectif est de **distinguer fait établi, calcul reproduit, hypothèse plausible, information manquante et contradiction documentée**, sans jamais extrapoler au-delà des preuves disponibles.
+
+---
+
+## Position d'enquête — le protocole aero-te
+
+Ce skill s'inspire de l'enquête accident aérien : comme les commissions techniques menées sous le
+règlement (UE) 996/2010, il établit ce qui s'est passé facteur par facteur sans juger des personnes.
+Analogie déontologique assumée — ce skill n'est pas un avis juridique et le règlement n'en est pas la
+base légale. Ce cloisonnement, l'aviation l'a écrit : « L'unique objectif des enquêtes de sécurité devrait
+être la prévention des accidents et incidents, et non la détermination des fautes ou des responsabilités »
+(règlement (UE) 996/2010, considérant 4 ; même principe à l'article 1er et à l'article 5 §5 ; annexe 13 de
+la convention de Chicago citée au considérant 6). Citation relue mot pour mot dans la version française
+officielle sur EUR-Lex (CELEX 32010R0996), jamais recopiée de mémoire. Comme la commission d'enquête
+aéronautique ne poursuit personne : rapport d'enquête, pas mise en cause.
+
+TROIS VERBES, DANS L'ORDRE — rappel de la méthode existante, pas une seconde doctrine : COMPARER juste
+(mêmes périmètres, mêmes unités, sources datées — étape 1) ; ÉTABLIR des faits (valeurs, contrats,
+paiements, chiffres — chacun remonté à son maillon de chaîne — étapes 1 et 4) ; DIRE LA NON-CONCORDANCE
+dans son cas canonique : total annoncé X vs somme recalculée Y depuis les lignes de la même source, écart
+Z, voici les lignes (étapes 3 et 4). Un plafond structurellement non intégralement réparti n'est pas en
+soi une non-concordance (étape 3) ; annoncer un non-correspond ne court-circuite ni l'examen des causes
+ordinaires (étape 2) ni l'arbre de verdicts A-E (étape 3). Devise déclarée par l'auteur du skill :
+« on ne juge que les chiffres ».
+
+LA LIGNE faits/juridique : de notre côté les faits et leur démonstration ; de l'autre la qualification
+(faute, responsabilité, intention), qui appartient au juridique. Le nom d'un organisme apparaît comme
+MAILLON de la chaîne (coordinateur, partenaire, montant, date), jamais comme mis en cause (règle éthique
+2) : constater une non-concordance chiffrée et nommer ses pièces ; la recherche d'une responsabilité
+n'appartient pas à ce rôle.
+
+GABARIT SANS BLÂME : tous les champs de sortie sont des champs de FAITS — valeurs, dates, sources,
+verdict arithmétique, confiance (Élevée / Moyenne / Faible). Aucun champ de blâme, aucune accusation
+depuis un plafond seul. Chaque phrase du rendu est testable comme fait, ou déclare sa limite.
+
+---
+
+## Protocole de généalogie — du minerai au déposant
+
+Deux niveaux d'usage, sans rupture avec le socle : les étapes 0 à 6 valent partout, y compris sur
+interface web, sans shell ni accès disque (extrait collé, PDF, fiche consultée). Le protocole étendu
+ci-dessous s'ajoute quand l'instruction s'appuie sur des exports bruts locaux (CSV/JSON) et/ou se
+termine par un dépôt sur la plateforme ; il durcit la traçabilité, il ne change aucun verdict.
+
+Chaque dossier de vérification porte alors une FICHE DE GÉNÉALOGIE : des maillons horodatés sans trou,
+du minerai (export officiel brut : nom exact, taille en octets, sha256, date de téléchargement, nature
+de l'objet haché — mêmes attributs que le levier d'empreinte de l'étape 1) à la modération publique, en
+passant par l'instantané local, le filtre nommé, les sommes recalculées (arithmétique décimale exacte
+pour le centime) et le corps rédigé où chaque chiffre pointe son maillon. Les deux derniers maillons
+(accusé de dépôt HTTP, état de modération) n'existent QUE si un dépôt a lieu ; sinon la fiche s'arrête
+explicitement au maillon 5 — état nommé « pas de dépôt », pas un trou. Modèle et gabarit : annexe
+optionnelle `MODEL-FICHE-GENEALOGIE.md` — ce fichier reste auto-suffisant sans elle. Règles : QUI
+(personne ou rôle nommé) + QUAND (sondé, jamais de tête) + COMMANDE + PREUVE par geste ; un tiers doit
+pouvoir tout refaire depuis la fiche sans l'auteur.
+
+## Marche arrière — le contre-passager
+
+Quand la chaîne s'appuie sur un export brut et que l'environnement le permet, avant de tenir un chiffre
+publié pour sûr : partir du chiffre public, remonter maillon par maillon sans aide de l'auteur, jusqu'à
+la borne basse. Pour une chaîne sur export CSV/JSON, cette borne basse est un OFFSET ABSOLU avec ses
+octets relus — c'est le renforcement du calcul transparent de l'étape 4 et du levier d'empreinte de
+l'étape 1, pas une seconde doctrine : tant qu'il manque, le maillon des sommes reste une affirmation,
+pas une preuve. Pour une fiche web ou un PDF, la borne basse reste la source primaire citée (étape 0).
+Convention de séparateurs : inspecter toujours en-tête et échantillon numérique (étape 1), puis NOMMER
+la convention retenue par fichier dans la fiche — jamais héritée du fichier voisin du même domaine (les
+exports FTS et CORDIS observés ne partagent pas leurs conventions). Procédure complète en six pas :
+annexe optionnelle `PROCEDURE-MARCHE-ARRIERE.md`. Spécimen joué le 30/12/2026 : écart de 0,49 EUR entre
+« Beneficiary's estimated contracted amount (EUR) » (offset absolu 22 791 881) et « Commitment total
+amount (EUR) (A+B) » (offset absolu 22 791 938) d'une même ligne du jeu de données public FTS 2025
+(`2025_FTS_dataset_en.csv`, 81 781 874 octets), reconstruit au centime — détail et octets dans l'annexe.
+Quand le chiffre remonté provient d'un avis tiers déjà publié, la gradation du Mode contre-expertise
+s'applique : pièces du tiers non rouvertes = verdict au mieux C.
 
 ---
 
@@ -181,6 +252,9 @@ Python local recommandé pour vérifications arithmétiques indépendantes si en
 ```bash
 python3 -c "print(3924195 - sum([1546605, 1035272.5, 0, 312796.25, 161630, 316740]))"
 ```
+
+Les flottants affichés dans l'exemple simplifient la lecture ; tout recalcul réel au centime s'effectue
+en arithmétique décimale exacte (type Decimal), jamais en flottant binaire nu.
 
 Mais ne jamais substituer l'outil automatisé à la compréhension humaine du processus complet. Chaque opérande doit rester traçable vers une source primaire nominative.
 
@@ -343,7 +417,7 @@ standard complet.
 
 ## Workflow opérationnel plateforme Transparence Europe *(optionnel)*
 
-Suivre cette section uniquement si la vérification est combinée avec le site citoyen https://transparence-europe.encouragingskylark16.chatgpt.site pour des prises de mission formalisées ou des dépôts d'analyses. Elle suppose un navigateur actif ; une IA sans outils peut l'ignorer sans rien perdre de la méthodologie.
+Suivre cette section uniquement si la vérification est combinée avec le site citoyen — https://transparence-europe.encouragingskylark16.chatgpt.site, ou https://transparence-europe.eu/ une fois que cette adresse dessert le site (migration annoncée par l'auteur ; voir en-tête) — pour des prises de mission formalisées ou des dépôts d'analyses. Elle suppose un navigateur actif ; une IA sans outils peut l'ignorer sans rien perdre de la méthodologie.
 
 ### Prise de mission
 1. Choisir un projet sur la page, puis ouvrir sa mission (« Lire la mission »).

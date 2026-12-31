@@ -2,7 +2,7 @@
 
 **Licence :** CC BY 4.0 (hors libellés et schémas tiers cités)  
 **Auteur :** COMPAGNON pour Fabrice, basé sur les travaux communautaires Transparence Europe  
-**Version :** 1.3.1 — 30 décembre 2026
+**Version :** 1.4.0 — 31 décembre 2026
 
 ---
 
@@ -66,6 +66,9 @@ Pour workflows batch scriptés : charger SKILL.md comme system prompt et passer 
 |---------|-------------|
 | Objectif | Cadre général vérification neutre non accusatoire |
 | Principe fondateur | Anomalie ≠ fraude distinction cruciale |
+| Position d'enquête aero-te | Comparer juste, établir les faits, dire la non-concordance ; ligne faits/juridique ; gabarit sans blâme |
+| Protocole de généalogie | Fiche à maillons horodatés du minerai au déposant (annexe optionnelle) |
+| Marche arrière | Contre-passager : remonter un chiffre publié jusqu'à sa borne basse (annexe optionnelle) |
 | Étapes 0 à 6 | Contrôle accès → faits traçables → explications ordinaires → avis gradué confiance → calculs transparents → rapprochements objectifs/livrables → pertinence limites alternatives |
 | Formatage sortie | Rapport complet sans borne dure ; version à déposer < 3 500 caractères, liens compris, structure fixe requise |
 | Règles éthiques absolues | Jamais inventer/ne nommer personnes physiques/déduire faute absence données/montrer calculs étape par étape… |
@@ -102,12 +105,13 @@ Script Python/Node.js en boucle sur une liste d'identifiants de projets : charge
 Ce skill est librement adaptable, améliorable et redistribuable sous les mêmes conditions : licence CC BY 4.0, attribution de l'auteur conservée, mentions tierces citées respectées. Le gabarit de sortie et l'exemple chiffré sont des adaptations pédagogiques des travaux cités ; les libellés d'interopérabilité suivent le formulaire public du site Transparence Europe et restent soumis aux droits de leurs auteurs (voir `NOTICE.md`). Ce document ne reproduit aucun prompt original du site.
 Suggestions, corrections et extensions sont bienvenues via issues ou pull requests ; la méthode de remontée — vérifier d'abord si le sujet n'est pas déjà traité, alimenter le fil existant plutôt que dupliquer — est décrite dans `SKILL.md`, section « Signaler un problème constaté dans ce skill ».
 
-À la racine : `LICENSE` porte le texte juridique complet de la CC BY 4.0 (identification automatique par GitHub) ; `NOTICE.md` précise la portée du dépôt, l'exception tiers et l'attribution demandée ; `CONTRIBUTING.md` détaille les voies de contribution, les règles de fond et la vérification recommandée avant push.
+À la racine : `LICENSE` porte le texte juridique complet de la CC BY 4.0 (identification automatique par GitHub) ; `NOTICE.md` précise la portée du dépôt, l'exception tiers et l'attribution demandée ; `CONTRIBUTING.md` détaille les voies de contribution, les règles de fond et la vérification recommandée avant push. Deux annexes optionnelles complètent le paquet : `MODEL-FICHE-GENEALOGIE.md` (gabarit de la fiche de généalogie par dossier) et `PROCEDURE-MARCHE-ARRIERE.md` (procédure du contre-passager) — `SKILL.md` reste auto-suffisant sans elles.
 
 ---
 
 ## Historique des versions
 
+- **1.4.0 — 31 décembre 2026** : protocole d'enquête « aero-te » ajouté à la demande de son auteur — position en trois verbes (comparer juste, établir les faits, dire la non-concordance), ligne faits/juridique inspirée du cloisonnement enquête sécurité / responsabilité de l'enquête accident aérien (règlement (UE) 996/2010, cité comme analogie déontologique), gabarit sans blâme ; protocole de généalogie (fiche à maillons horodatés du minerai au déposant) et marche arrière (contre-passager remontant un chiffre publié jusqu'à sa borne basse, spécimen rejoué au centime depuis un export public FTS). Emporte la règle des deux adresses du site citoyen préparée en 1.3.2. Deux annexes optionnelles ajoutées (`MODEL-FICHE-GENEALOGIE.md`, `PROCEDURE-MARCHE-ARRIERE.md`) ; `SKILL.md` reste auto-suffisant seul. Revue multicerveaux préalable (trois IA externes, verdicts croisés) ; corrections consensus appliquées avant publication.
 - **1.3.1 — 30 décembre 2026** : corrections factuelles ciblées après audit externe indépendant relayé par l'auteur — distinction officielle des deux niveaux de consommation FTS (FAQ Commission questions 7 et 22), périmètre FTS actualisé (extension 2025, questions 4 et 24), diagnostic « photo figée » reformulé en signal de fraîcheur non probant (FAQ CORDIS : les modifications contractuelles mènent souvent à des mises à jour, sans garantie), critère du verdict A harmonisé avec la nuance plafond/somme, tolérance d'arrondi justifiée par la méthode de la source au lieu d'un défaut arbitraire, statuts d'échéance séparés (terme atteint / terme non atteint), métadonnées obligatoires autour des empreintes SHA256, vérification avant publication distinguée mainteneur/contributeur externe, NOTICE nommée dans sa propre portée, coquilles corrigées (« PLAN DE RÉDACTION », « réapparaît »). Audit externe indépendant recoupé contre les sources primaires (FAQ officielles FTS et CORDIS consultées le 30/12/2026).
 - **1.3.0 — 30 décembre 2026** : mécanique de remontée des problèmes ajoutée au corps du skill à la demande nominative de son auteur — canal officiel (Issues du dépôt), méthode en trois temps (vérifier d'abord si le sujet est déjà ouvert, alimenter le fil existant plutôt que dupliquer, n'ouvrir que si le sujet est absent), minimum utile par signalement, aucune donnée personnelle ; l'utilisateur humain publie toujours, l'IA peut préparer le brouillon sur demande explicite. Échos dans `CONTRIBUTING.md` (voie Issue) et cette page.
 - **1.2.0 — 30 décembre 2026** : règles issues de trois vérifications réelles sur dossiers vrais (lecture de tableaux PDF en mise en page préservée, diagnostic « photo figée », levier d'empreinte croisée optionnel, contrat de sortie imposé par mission, bloc conditionnel à huit libellés CORDIS avec exemption nommée, contrôle qualité avant remise) ; revue externe multicerveaux avant publication.
