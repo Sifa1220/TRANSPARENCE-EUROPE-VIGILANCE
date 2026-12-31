@@ -5,9 +5,9 @@ Python 3 (bibliothèque standard seule).
 Usage : python3 reconstruct_fts_4500104149.py <chemin-du-csv>.
 Entrée attendue : 2025_FTS_dataset_en.csv, sha256 744489b8…ec20, 81 781 874 octets.
 Résultat attendu : écart_total_contracte 0.49 EUR + offsets cités dans PROCEDURE-MARCHE-ARRIERE.md.
-Méthode : toutes les positions sont calculées en OCTETS (recherche d'aiguilles
-bytes dans la ligne brute décodée uniquement pour l'analyse csv.reader) — les offsets publiés ne
-dépendent donc pas de la présence ou non de caractères multioctets avant un champ.
+Méthode : toutes les positions sont calculées en OCTETS bruts ; la recherche
+d'aiguilles s'exécute dans la ligne brute, décodée uniquement pour l'analyse csv.reader — les
+offsets publiés ne dépendent donc pas de la présence ou non de caractères multioctets avant un champ.
 """
 import sys, os, csv, hashlib
 from decimal import Decimal
@@ -50,7 +50,8 @@ pos = raw_b.index(needle_a)
 off = line_start + pos
 print("premier_champ_25200151_offset_absolu", off)
 frac_off = off + raw_b[pos:].index(b".51") + 1
-print("octets_fraction .51 offset_absolu", frac_off, "-> hex", data[frac_off:frac_off+3].hex(), repr(chr(data[frac_off])))
+print("chiffres_fraction_51_offset_absolu", frac_off, "-> hex", data[frac_off:frac_off+2].hex())
+print("guillemet_fermant_offset_absolu", frac_off + 2, "-> hex", data[frac_off+2:frac_off+3].hex())
 posb = raw_b.index(needle_b)
 offb = line_start + posb
 print("champ_plafond_252002_offset_absolu", offb, "-> contenu", data[offb:offb+12])

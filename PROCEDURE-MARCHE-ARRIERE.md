@@ -13,8 +13,16 @@ citée (étape 0).
 1. Partir du chiffre publié (phrase du corps déposé ou de l'avis analysé, avec son [n] de source).
 2. Localiser le CORPS : nombre de caractères réellement relu, phrase retrouvée au grep -F.
 3. Identifier la SOMME qui produit ce chiffre : script nommé + convention de séparateurs inspectée
-   puis citée PAR fichier ET PAR colonne. Le ou LES minerais désignés par la mission ou déclarés par le corps sont vérifiés pour contenir la clé
-AVANT tout réancrage — grep ANCRÉ sur le champ cité, jamais la clé nue ; ancrer sur le délimiteur réel du champ, dans sa forme telle qu'elle figure dans l'export. Champ quoté : `grep -c '"<clé>"' <export>` ; champ nu (cas mesuré le 31/12/2026 sur le spécimen FTS : la clé `4500104149.00010,` y est nue, sans guillemets) : `grep -cE '(^|,)4500104149\.00010,' <export>`. Mesure du même jour : le motif quoté rendu sur cet export donne 0 là où la forme nue en donne 1 — avant de conclure « le corps repose sur un autre export » (règle ci-dessous), épuiser les deux formes et consigner laquelle a rendu. Plus un second filtre discriminant consigné dans la fiche (nom du bénéficiaire ou champ porteur).
+   puis citée PAR fichier ET PAR colonne. Le ou LES minerais désignés par la mission ou déclarés par le
+   corps sont vérifiés pour contenir la clé
+   AVANT tout réancrage — grep ANCRÉ sur le champ cité, jamais la clé nue ; ancrer sur le délimiteur
+   réel du champ, dans sa forme telle qu'elle figure dans l'export. Champ quoté : `grep -c '"<clé>"'
+   <export>` ; champ nu (cas mesuré le 31/12/2026 sur le spécimen FTS : la clé `4500104149.00010,` y
+   est nue, sans guillemets) : `grep -cE '(^|,)4500104149\.00010,' <export>`. Mesure du même jour : le
+   motif quoté rendu sur cet export donne 0 là où la forme nue en donne 1 — avant de conclure « le
+   corps repose sur un autre export » (règle ci-dessous), épuiser les deux formes et consigner laquelle
+   a rendu. Plus un second filtre discriminant consigné dans la fiche (nom du bénéficiaire ou champ
+   porteur).
 Une clé courte matche des fragments tiers — mesuré le 31/12/2026 dossier UPWAVE 691799 : `grep -c '691799'`
 non ancré rend 9 lignes (grep -c compte des lignes, pas des occurrences) dont AUCUNE du dossier (JAG.691799 d'un autre projet, TVA d'un
 bénéficiaire). S'il ne la contient pas, le corps repose en réalité sur un autre export — le nommer,
@@ -28,14 +36,25 @@ dans CHACUN des fichiers déclarés et nommer lequel porte quoi (plafond vs somm
    fichier minerai, contenu relu en hex ; pour une source web/PDF, référence primaire complète
    consultée. Quand la chaîne porte une SOMME sur N lignes, la borne basse est un ENSEMBLE :
    nommer la plage d'offsets du premier au dernier champ retenu PLUS une ancre représentative
-   relue octet par octet — jamais un offset unique prétendant porter la somme. Une chaîne multi-fichiers porte UNE PLAGE PAR fichier contributeur, chacune nommée avec son propre fichier, son compte de lignes et ses propres bornes — un dossier peut répartir plafond et contributions sur deux fichiers distincts (cas mesuré le 31/12/2026, dossier 691799 : plafond dans project.csv, 9 contributions nettes dans organization.csv). Le pas 4 nomme les offsets LIGNE PAR LIGNE dans leur fichier ; le pas 5 forme les ENSEMBLES et pose l'ancre — les deux pas ne se dupliquent pas. Tous les offsets
+   relue octet par octet — jamais un offset unique prétendant porter la somme. Une chaîne
+   multi-fichiers porte UNE PLAGE PAR fichier contributeur, chacune nommée avec son propre fichier, son
+   compte de lignes et ses propres bornes — un dossier peut répartir plafond et contributions sur deux
+   fichiers distincts (cas mesuré le 31/12/2026, dossier 691799 : plafond dans project.csv, 9
+   contributions nettes dans organization.csv). Le pas 4 nomme les offsets LIGNE PAR LIGNE dans leur
+   fichier ; le pas 5 forme les ENSEMBLES et pose l'ancre — les deux pas ne se dupliquent pas. Tous les
+   offsets
    SE MESURENT EN OCTETS avec un outil binaire-safe (`dd if=<export> bs=1 skip=<N> count=<n> | od -c`,
    tail -c, head -c, grep -b) : tout comptage en caractères décale la borne sur les lignes
    accentuées (décalage mesuré d'un octet, ligne OY EVERON AB du dossier 876190, 31/12/2026).
 6. Conclure : la reconstruction retombe sur le chiffre publié (chaîne tenue) ou non (trou nommé).
 Un écart EXACTEMENT NUL est un résultat valide à part entière : la chaîne se trace intégralement
 quand même — offsets lus en octets, empreintes citées, ancre posée (cas mesuré le 31/12/2026,
-dossier UPWAVE 691799 : écart 0,00 € entre plafond UE 20 722 489,88 € et Σ des 9 contributions nettes = même valeur au centime, opérandes dans le corps déposé de la campagne contre-expertise #2 du 30/12/2026 (archives hors dépôt), chaîne tenue jusqu'à l'offset) ; il ne se
+dossier UPWAVE 691799 : écart 0,00 € entre plafond UE 20 722 489,88 € et Σ des 9 contributions
+nettes = même valeur au centime, opérandes dans le corps déposé de la campagne contre-expertise #2
+du 30/12/2026 (archives hors dépôt) ET citées ici pour rendre la somme recalculable depuis le dépôt
+seul — une par ligne partenaire, colonne netEcContribution de organization.csv (export CORDIS H2020)
+: 11 775 225,00 + 4 917 150,00 + 1 277 640,00 + 706 183,63 + 688 000,00 + 394 577,50 + 359 246,25 +
+327 162,50 + 277 305,00 = 20 722 489,88 €, chaîne tenue jusqu'à l'offset) ; il ne se
 conclut pas « rien à faire ».
 
 Ordre de jeu recommandé quand la borne basse est un offset : commencer par le pas 5 (c'est l'ancre —
@@ -43,7 +62,12 @@ la plus dure à poser), puis vérifier les pas 4 à 1 dans l'ordre montant. Le s
 ainsi.
 
 ## Spécimen joué le 30/12/2026 — dossier FTS2025-4500104149_00010, écart de 0,49 EUR
-Chiffre retenu : un écart de 0,49 EUR relevé sur ce dossier par une source tierce distincte de l'auteur de la chaîne vérifiée (anomalie non expliquée, confiance élevée selon cette source). Accès à cette source : elle n'est pas reprise ici par nom — seule sa reproduction arithmétique est testée ; ses pièces figurent uniquement dans les archives conservées hors dépôt par l'auteur, et tant qu'elle n'est pas référencée publiquement, le chiffre de départ reste une donnée rapportée dont SEULE la différence arithmétique est établie par cette annexe. Condition du test
+Chiffre retenu : un écart de 0,49 EUR relevé sur ce dossier par une source tierce distincte de
+l'auteur de la chaîne vérifiée (anomalie non expliquée, confiance élevée selon cette source). Accès
+à cette source : elle n'est pas reprise ici par nom — seule sa reproduction arithmétique est testée
+; ses pièces figurent uniquement dans les archives conservées hors dépôt par l'auteur, et tant
+qu'elle n'est pas référencée publiquement, le chiffre de départ reste une donnée rapportée dont
+SEULE la différence arithmétique est établie par cette annexe. Condition du test
 remplie par construction : le chiffre ne vient pas de l'auteur de la chaîne vérifiée. La qualification
 portée par cette source tierce n'est ni jugée ni reprise ici — seule sa reproduction arithmétique est testée
 (mode contre-expertise du SKILL.md : pièces du tiers non rouvertes = verdict au mieux C). Périmètre :
@@ -57,7 +81,14 @@ vérification montante, par le script déterministe de reconstruction publié da
   sha256 744489b877f16d218a57cfded3b5e0e994d4c2d16ceb6a0b5f5112abaf56ec20 (revérifié à chaque
   relance). Téléchargement : le millésime 2025 se télécharge depuis la page officielle du FTS citée à l'étape 0 du SKILL.md. Correspondance de clés : la clé CSV brute « 4500104149.00010, » désigne le même dossier
   que la référence publique FTS2025-4500104149_00010 (numéro de projet, point, numéro de partie — forme de la clé telle qu'elle figure dans le CSV).
-- Script publié : `scripts/reconstruct_fts_4500104149.py`, sha256 4ac4c27854868acf73363c1e2064bfbfdf48d34961300e00a9f1d0aa85653486 (empreinte antérieure b967d8b6…38df62 jusqu'au 31/12/2026 ; modification du jour : garde d'unicité de la clé + libellé accentué, puis REJOUÉ sur le minerai réel — tous les offsets publiés reproduits) ; commande d'exécution : `python3 scripts/reconstruct_fts_4500104149.py <chemin-du-csv>` ; résultat attendu : écart 0,49 EUR et offsets cités ci-dessous ; garde intégrée : le script refuse tout fichier dont le sha256 diffère de 744489b877f16d218a57cfded3b5e0e994d4c2d16ceb6a0b5f5112abaf56ec20.
+  - Script publié : `scripts/reconstruct_fts_4500104149.py`, sha256
+  a92e8f56f57aa4ac1ebf89bff534fc13fbf07f8d6040b1a285c85dbb4155aacb (empreintes antérieures
+  4ac4c278…3486 puis b967d8b6…38df62 ; modification du 31/12/2026 : libellé des octets de fraction
+  aligné sur ce qui est imprimé — chiffres « 51 » et guillemet fermant chacun à leur offset — +
+  docstring réécrite, puis REJOUÉ sur le minerai réel — tous les offsets publiés reproduits) ;
+  commande d'exécution : `python3 scripts/reconstruct_fts_4500104149.py <chemin-du-csv>` ; résultat
+  attendu : écart 0.49 EUR et offsets cités ci-dessous ; garde intégrée : le script refuse tout
+  fichier dont le sha256 diffère de 744489b877f16d218a57cfded3b5e0e994d4c2d16ceb6a0b5f5112abaf56ec20.
 - Ligne cible : offset absolu début 22 791 694, longueur 913 octets de DONNÉES seules — le caractère LF de fin de ligne suit immédiatement ces 913 octets (mesuré le 31/12/2026 : premier octet suivant = LF, donc ligne complète avec terminateur = 914 octets ; toute reproduction compte les données sans le terminateur, sauf indication contraire). Le bénéficiaire de la ligne est
   identifié par la clé CSV et son offset ; son nom (champ public du jeu de données) n'est pas reproduit
   ici — citation minimale : seuls les champs qui servent la chaîne sont cités, y compris dans cette
@@ -74,7 +105,13 @@ vérification montante, par le script déterministe de reconstruction publié da
   SKILL.md) : virgules = séparateurs de milliers, point = décimale — distincte de la convention CORDIS
   observée (point-virgule + virgule décimale). Le retrait des séparateurs de milliers sur ces valeurs
   laisse Decimal exact au centime.
-- Conventions d'offsets et d'empreintes (valables pour tout export binaire cité dans cette annexe) : index zéro-based depuis le premier octet du fichier exact téléchargé ; dans cette annexe les plages notées X–Y sont INCLUSIVES aux deux bornes (octet Y compris) — une tranche semi-ouverte de script [X, Y[ couvre donc les octets X à Y−1 inclus, soit la plage notée X–(Y−1) ; la numérotation « col N » affichée est 1-based (index internes des scripts décalés d'un cran) ; sha256 du fichier entier obligatoire, empreintes ligne/champ complémentaires jamais substitutives ; le minerai FTS 2025 cité plus haut est UTF-8 sans BOM à fins de ligne LF seules (mesuré sur
+  - Conventions d'offsets et d'empreintes (valables pour tout export binaire cité dans cette annexe) :
+  index zéro-based depuis le premier octet du fichier exact téléchargé ; dans cette annexe les plages
+  notées X–Y sont INCLUSIVES aux deux bornes (octet Y compris) — une tranche semi-ouverte de script
+  [X, Y[ couvre donc les octets X à Y−1 inclus, soit la plage notée X–(Y−1) ; la numérotation « col N
+  » affichée est 1-based (index internes des scripts décalés d'un cran) ; sha256 du fichier entier
+  obligatoire, empreintes ligne/champ complémentaires jamais substitutives ; le minerai FTS 2025 cité
+  plus haut est UTF-8 sans BOM à fins de ligne LF seules (mesuré sur
 l'intégralité le 31/12/2026 : 0 octet CR, taille concordante avec la valeur publiée) — convention
 MESURÉE PAR MILLÉSIME, jamais générique : le FTS 2020 porte un BOM (ef bb bf) et des fins de ligne
 CRLF (97 653 octets CR comptés sur le fichier entier, mesuré le 31/12/2026), les exports CORDIS sont
