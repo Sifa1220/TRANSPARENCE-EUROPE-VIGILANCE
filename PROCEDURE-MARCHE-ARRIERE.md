@@ -39,7 +39,7 @@ vérification montante, par le script déterministe de reconstruction publié da
   sha256 744489b877f16d218a57cfded3b5e0e994d4c2d16ceb6a0b5f5112abaf56ec20 (revérifié à chaque
   relance). Téléchargement : le millésime 2025 se télécharge depuis la page officielle du FTS citée à l'étape 0 du SKILL.md. Correspondance de clés : la clé CSV brute « 4500104149.00010, » désigne le même dossier
   que la référence publique FTS2025-4500104149_00010 (numéro de projet . numéro de partie).
-- Script publié : `scripts/reconstruct_fts_4500104149.py`, sha256 da91ea7ee689a96ed818938ceef09bcf6217dd686116ce72d13104d3108c0cdd ; commande d'exécution : `python3 scripts/reconstruct_fts_4500104149.py <chemin-du-csv>` ; résultat attendu : écart 0,49 EUR et offsets cités ci-dessous ; garde intégrée : le script refuse tout fichier dont le sha256 diffère de 744489b877f16d218a57cfded3b5e0e994d4c2d16ceb6a0b5f5112abaf56ec20.
+- Script publié : `scripts/reconstruct_fts_4500104149.py`, sha256 b967d8b6b96c26f12d599861995ff49fb73536821f5d2488cb0cfe532738df62 ; commande d'exécution : `python3 scripts/reconstruct_fts_4500104149.py <chemin-du-csv>` ; résultat attendu : écart 0,49 EUR et offsets cités ci-dessous ; garde intégrée : le script refuse tout fichier dont le sha256 diffère de 744489b877f16d218a57cfded3b5e0e994d4c2d16ceb6a0b5f5112abaf56ec20.
 - Ligne cible : offset absolu début 22 791 694, longueur 913 octets de DONNÉES seules — le caractère LF de fin de ligne suit immédiatement ces 913 octets (mesuré le 31/12/2026 : premier octet suivant = LF, donc ligne complète avec terminateur = 914 octets ; toute reproduction compte les données sans le terminateur, sauf indication contraire). Le bénéficiaire de la ligne est
   identifié par la clé CSV et son offset ; son nom (champ public du jeu de données) n'est pas reproduit
   ici — citation minimale : seuls les champs qui servent la chaîne sont cités, y compris dans cette
@@ -59,8 +59,9 @@ vérification montante, par le script déterministe de reconstruction publié da
 - Conventions d'offsets et d'empreintes (valables pour tout export binaire cité dans cette annexe) : index zéro-based depuis le premier octet du fichier exact téléchargé ; dans cette annexe les plages notées X–Y sont INCLUSIVES aux deux bornes (octet Y compris) — une tranche semi-ouverte de script [X, Y[ couvre donc les octets X à Y−1 inclus, soit la plage notée X–(Y−1) ; la numérotation « col N » affichée est 1-based (index internes des scripts décalés d'un cran) ; sha256 du fichier entier obligatoire, empreintes ligne/champ complémentaires jamais substitutives ; le minéral FTS cité plus haut est UTF-8 sans BOM à fins de ligne LF seules (mesuré sur l'intégralité le 31/12/2026 : 0 octet CR, taille concordante avec la valeur publiée) — toute longueur en octets suppose ces conventions.
 - Reconstruction : 252 002,00 − 252 001,51 = 0,49 EUR — retombe exactement sur l'écart rapporté.
 
-Verdict de la marche arrière : CHAÎNE TENUE — du chiffre public à la borne basse en octets nommés,
-sans aide de l'auteur. Les deux montants se reconstruisent au centime depuis l'export officiel ;
+Verdict de la marche arrière : CHAÎNE ARITHMÉTIQUE TENUE — du chiffre public à la borne basse en octets nommés,
+sans aide de l'auteur ; la provenance publique du signal initial de la source tierce n'est pas
+vérifiée par cette procédure — seule la différence arithmétique entre les deux champs est établie. Les deux montants se reconstruisent au centime depuis l'export officiel ;
 l'écart de 0,49 EUR est un fait arithmétique reproduit. Les deux champs comparés mesurent des
 grandeurs de nature différente (montant contractuel estimé du bénéficiaire d'un côté, total
 d'engagement A+B de l'autre) : ce test reproduit la DIFFÉRENCE ARITHMÉTIQUE rapportée, pas une
