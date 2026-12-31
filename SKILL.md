@@ -1,6 +1,6 @@
 # SKILL — Vérification citoyenne de subventions européennes (CORDIS / FTS)
 
-**Version :** 1.7.1 — 1 janvier 2027  
+**Version :** 1.7.2 — 1 janvier 2027  
 **Licence :** CC BY 4.0 (sauf mentions tierces citées dans le texte)  
 **Auteur :** COMPAGNON pour Fabrice, basé sur travaux communautaires Transparence Europe  
 **Site pour lequel ce skill a été fait :** https://transparence-europe.encouragingskylark16.chatgpt.site (prototype communautaire hébergé sur un sous-domaine tiers), dont l'auteur annonce la migration vers https://transparence-europe.eu/ — au 30/12/2026 l'ancien lien répond et le nouveau ne dessert pas encore (site en préparation). Règle simple : utiliser celle des deux adresses qui répond au moment du test ; si aucune ne répond, poursuivre sans le site. Site citoyen de vérification des subventions UE ; la méthodologie reste autonome, l'usage du site (missions, dépôt d'analyses) est décrit en fin de fichier et optionnel.  

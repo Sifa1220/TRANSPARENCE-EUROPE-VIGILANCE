@@ -31,10 +31,16 @@ import sys
 from fractions import Fraction
 
 SCHEMA_ATTENDU = "1.0"
+# Formes POSITIVES SEULES, alignees sur la notice : 0 negatif mesure le 01/01/2027 sur les
+# 393 353 cellules non vides des quatre colonnes de montants des deux pulls canoniques
+# (compte : csv.reader delimiter=';' sur chaque colonne, cellules debutant par '-').
+# Second passe copilote GitHub du 01/01 : le "-?" d'origine était une tolerance non mesuree ;
+# un futur pull porterait des negatifs -> refus rc 2 nomme, et la notice s'etendrait AVEC sa
+# propre mesure datee (sa gouvernance : convention entree avec commande, jamais par defaut).
 REGLES_FORME = {
-    "entier": re.compile(r"^-?\d+$"),
-    "virgule": re.compile(r"^-?\d+(,\d+)?$"),
-    "point": re.compile(r"^-?\d+(\.\d+)?$"),
+    "entier": re.compile(r"^\d+$"),
+    "virgule": re.compile(r"^\d+(,\d+)?$"),
+    "point": re.compile(r"^\d+(\.\d+)?$"),
 }
 
 

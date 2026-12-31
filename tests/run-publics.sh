@@ -217,6 +217,20 @@ else
     fail "B12-comparateur-solos-nommes" "rc=$rc soloA=$solo_a soloB=$solo_b $(grep -m2 'ÉCART' "$TMP/cmp-solos.out")"
 fi
 
+# B13 — montants positifs seuls (second passe copilote GitHub du 01/01) : un net au signe
+#       moins est refusé en rc 2 nommé ; la mesure du 01/01 (0 negatif sur 393353 cellules
+#       des deux pulls canoniques) est consignee dans REFERENTIEL.json regles.monnaie.signes.
+mkdir -p "$TMP/negatif-interdit"
+cp "$ICI/fixtures/project.csv" "$TMP/negatif-interdit/"
+sed 's/^900000001;ORG-A;1;Partenaire A;400000\.25;/900000001;ORG-A;1;Partenaire A;-400000.25;/' \
+    "$ICI/fixtures/organization.csv" > "$TMP/negatif-interdit/organization.csv"
+stderr_b13=$(python3 "$SCR/extraire_paquet.py" "$RACINE/REFERENTIEL.json" "$TMP/negatif-interdit" 900000001 2>&1 >/dev/null); rc=$?
+if [ "$rc" -eq 2 ] && printf '%s' "$stderr_b13" | grep -q 'REFUS.*netEcContribution'; then
+    pass "B13-refus-montant-negatif rc2 nommée"
+else
+    fail "B13-refus-montant-negatif" "rc=$rc stderr=$stderr_b13"
+fi
+
 echo "---"
 if [ "$N_ECHECS" -eq 0 ]; then
     echo "BILAN : tous les bancs publics passent."

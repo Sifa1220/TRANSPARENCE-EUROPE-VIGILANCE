@@ -2,7 +2,7 @@
 
 **Licence :** CC BY 4.0 (hors libellés et schémas tiers cités)  
 **Auteur :** COMPAGNON pour Fabrice, basé sur les travaux communautaires Transparence Europe  
-**Version :** 1.7.1 — 1 janvier 2027
+**Version :** 1.7.2 — 1 janvier 2027
 
 ---
 
@@ -121,6 +121,8 @@ Suggestions, corrections et extensions sont bienvenues via issues ou pull reques
 ## Historique des versions
 
 > Règle de version : toute poussée du dépôt porte le bump de la ligne Version dans SKILL.md ET dans README.md. Une version déclarée qui ne suit pas son commit induit le lecteur froid en erreur : il croit jouer une autre version.
+
+- **1.7.2 — 1 janvier 2027** : réserve restante du second passe copilote GitHub sur la v1.7.1 (les trois griefs précédents y étaient confirmés corrigés) : les règles de forme de l'extracteur toléraient un signe moins en tête que ni le référentiel ni aucune mesure ne supportent — reproduit avec -1.00 accepté comme -100 centimes. Mesuré avant de trancher : zéro valeur négative sur 393 353 cellules non vides des quatre colonnes de montants des deux pulls canoniques (commande de comptage consignée dans la référence). Décision sous mandat : le script se resserre sur la surface mesurée — regex sans signe optionnel ; un négatif désormais refusé en rc 2 nommé ; si un futur pull en apporte, la notice s'étendra AVEC sa propre mesure datée (c'est sa gouvernance : convention entrée avec commande, jamais par défaut). Référence : champ regles.monnaie.signes consignant la mesure et le régime. Banc public neuf B13 gardant le cas ; treize passent. Minerai réel rejoué après correction : sommes et ratios UPWAVE et MY-FI identiques au centime, vérificateur rc 0 × 2.
 
 - **1.7.1 — 1 janvier 2027** : trois défauts signalés par le premier rapport copilote GitHub sur la v1.7.0, chacun reproduit au disque avant réparation. (1) Bloquant — politique null : un partenaire dont netEcContribution est vide laissait sommer les autres sans aucune réserve, au mépris de la politique null de la notice ; désormais une opération dont un opérande est null n'est pas calculée et la limitation part_vide_somme la nomme ; le cas du partenaire unique, qui passait sans trace, est nommé partenaire_unique_somme. (2) Les colonnes descriptives déclarées n'étaient pas extraites : le paquet portait l'identifiant du projet au lieu de son titre ; la notice déclare maintenant label_columns (acronym, title, frameworkProgramme) au profil projet et l'extracteur suit la notice, rien n'est codé en dur. Le même rapport relevait l'absence de la différence plafond–somme déclarée au référentiel mais non émise : c'est la décision du 31/12/2026 (non émise tant qu'aucune oracle citée n'existe), désormais écrite dans la notice elle-même (champ regime_emission) pour que code et notice racontent la même histoire. (3) Comparateur : des claims sans clé sémantique commune étaient appariés par rang avec d'autres (rattrapage défendu dans la docstring) ; la notice interdisant le repli sur la position, le rattrapage saute et les solos sont nommés. Quatre bancs publics neufs (B9 à B12) gardent ces cas ; douze passent. Rejetés sur minerai réel après réparation : sommes et ratios UPWAVE et MY-FI identiques au centime, titres désormais portés par les paquets. Note mineure du rapport : espace de fin de ligne au SKILL.md l.3 — saut de ligne markdown dur utilisé dans tout le bloc d'en-tête, gardé par convention.
 

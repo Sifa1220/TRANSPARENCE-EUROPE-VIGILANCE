@@ -13,7 +13,8 @@
       "stockage": "centimes entiers",
       "inconnu": "null jamais 0",
       "flottant_interdit": true,
-      "vide_en_source": "null avec limitation nommee si une operation en depend"
+      "vide_en_source": "null avec limitation nommee si une operation en depend",
+      "signes": "positifs seuls — 0 negatif mesure le 01/01/2027 sur 393353 cellules non vides des quatre colonnes de montants des deux pulls canoniques (comptage : python3 csv.reader delimiter=';' par colonne, cellules debutant par '-') ; un futur pull portant des negatifs declenchera le refus rc 2 nomme et cette entree s'etendra avec sa propre mesure datee (second passe copilote GitHub du 01/01/2027)"
     },
     "ratio": {
       "convention_vit_dans_le_coeur": "scripts/verifier_sortie_json.py (arrondi demi vers le haut, fractions exactes)",
