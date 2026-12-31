@@ -1,6 +1,6 @@
 # SKILL — Vérification citoyenne de subventions européennes (CORDIS / FTS)
 
-**Version :** 1.6.3 — 31 décembre 2026  
+**Version :** 1.6.4 — 31 décembre 2026  
 **Licence :** CC BY 4.0 (sauf mentions tierces citées dans le texte)  
 **Auteur :** COMPAGNON pour Fabrice, basé sur travaux communautaires Transparence Europe  
 **Site pour lequel ce skill a été fait :** https://transparence-europe.encouragingskylark16.chatgpt.site (prototype communautaire hébergé sur un sous-domaine tiers), dont l'auteur annonce la migration vers https://transparence-europe.eu/ — au 30/12/2026 l'ancien lien répond et le nouveau ne dessert pas encore (site en préparation). Règle simple : utiliser celle des deux adresses qui répond au moment du test ; si aucune ne répond, poursuivre sans le site. Site citoyen de vérification des subventions UE ; la méthodologie reste autonome, l'usage du site (missions, dépôt d'analyses) est décrit en fin de fichier et optionnel.  
@@ -511,12 +511,21 @@ Règles du format :
 
 Squelette minimal — champs rendus par l'IA :
 
-    established_facts : plafond, somme des contributions, écart, partenaires — copiés tels que
-      fournis par le code amont, chaque valeur avec sa source ; non recalculés par l'IA.
+    established_facts[] : id (F1, F2, …), libellé, value_cents, evidence {source_id, locator} —
+      plafond, somme des contributions, écart, partenaires : copiés tels que fournis par le code
+      amont, chaque valeur avec sa source ; non recalculés par l'IA. Chaque fait porte un id :
+      c'est lui que les calculs étiquetés désignent comme opérande.
     claims[] : id, question visée, text, label (fact / calculation / analysis / hypothesis —
       fait, calcul, analyse, hypothèse), status (confirmed / contested / undetermined / refuted —
-      confirmé, contesté, indécidé, réfuté), confidence (low / medium / high), evidence non vide :
+      confirmé, contesté, indécidé, réfuté), confidence (low / medium / high), evidence non vide —
+      objet unique {source_id, locator} comme les faits établis, ou liste de tels objets :
       toute affirmation est étiquetée, aucune ne circule sans source.
+    computation (facultatif, sur les claims label « calculation ») : {operation: somme | difference
+      | ratio, operands: [ids de faits établis], result_cents} — un calcul rendu en phrase redevient
+      vérifiable machine. Convention pour ratio : operands [a, b] et result_cents = quotient de a
+      par b exprimé en centièmes, arrondi à l'entier le plus proche — le champ reste entier comme
+      tous les autres. Sans ce champ, un vérificateur contrôle les faits établis mais pas les
+      calculs rédigés en phrase.
     hypotheses[] : id, claim_id de l'affirmation porteuse, plausibility (low / medium / high /
       undetermined), rationale, arguments_for et arguments_against (listes d'ids de claims),
       pièce décisive qui trancherait — une plausibilité sans arguments dans les deux sens n'est
@@ -525,3 +534,5 @@ Squelette minimal — champs rendus par l'IA :
       limite coûte au verdict.
 
 Ce que le mode change, et ce qu'il ne change pas : il rend les écarts entre analyses détectables automatiquement (deux objets JSON se comparent champ par champ là où deux prose se relisent) et réduit la consommation de jetons par la précision de la mission fournie en amont. Il ne dispense d'aucune étape : un dossier sans pièces rouvertes reste un dossier à limites nommées, et la catégorie dérivée par le code amont cohabite avec la règle des codes du corps du skill — la première gouverne le pipeline, la seconde le travail humain.
+
+Vérification facultative : scripts/verifier_sortie_json.py (Python standard seul, aucun serveur, rien d'obligatoire) relit un objet JSON rendu, recalcule chaque computation depuis ses opérandes, contrôle la structure du squelette — étiquettes dans leurs valeurs, preuves non vides, références d'ids cohérentes — et signale les écarts au centime. Le rédacteur montre toujours ses calculs ; le script vérifie qu'ils tombent juste. Les deux se gardent : le fichier portable d'abord, le vérificateur ensuite, sans que rien devienne obligatoire. Un objet sans computation étiquetée reste entièrement vérifiable sur sa couche factuelle et structurelle.

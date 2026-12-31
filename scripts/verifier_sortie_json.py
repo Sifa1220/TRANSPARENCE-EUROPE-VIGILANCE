@@ -1,0 +1,288 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Vérification facultative d'un objet JSON rendu au format « Sortie JSON pour pipeline ».
+
+Le SKILL TRANSPARENCE-EUROPE-VIGILANCE reste auto-suffisant sans ce script : c'est un
+vérificateur LOCAL ET FACULTATIF (Python standard seul, aucun serveur, rien d'obligatoire).
+Il relit un objet JSON rendu par l'IA, recalcule ce qui est vérifiable et signale les écarts.
+Le rédacteur montre toujours ses calculs ; ce script vérifie qu'ils tombent juste.
+
+Usage  : python3 verifier_sortie_json.py <fichier.json>
+Sortie : 0 = aucun écart signalé ; 1 = au moins un écart ou défaut ; 2 = erreur d'usage ou de lecture.
+
+Ce que le script vérifie :
+  - structure : established_facts[], claims[] présents et formés ; ids uniques ;
+    label / status / confidence dans leurs valeurs ; evidence des claims non vide — objet
+    unique {source_id, locator} ou liste de tels objets, les deux formes étant admises ;
+    tout champ *_cents entier ou null (jamais chaîne ni booléen) — le scan global
+    est le SEUL propriétaire de ce contrôle de typage, les boucles ne le dupliquent pas ;
+    hypotheses[] pointant sur des claim_id existants, arguments_for / arguments_against
+    sur des ids de claims existants ; limitations[] formée quand elle est là.
+  - arithmétique : chaque claim portant computation {operation, operands, result_cents}
+    est recalculé depuis ses opérandes (ids de faits établis) — somme exacte, difference
+    exacte (operands [a, b] = a − b), ratio en centièmes arrondi à l'entier le plus
+    proche (convention déclarée dans la section JSON du SKILL), calculé en fractions
+    exactes — aucun flottant entre la convention et le résultat.
+
+Ce que le script ne vérifie PAS : si les faits établis sont vrais — leurs sources restent
+l'affaire du rédacteur et de la relecture humaine — ni les catégories dérivées. Il contrôle
+l'arithmétique et la cohérence de forme, jamais le monde.
+
+Ajout pur (DEC-0025) : remplace rien, naît de la seconde proposition externe du 31/12/2026.
+Retouches du même soir après revue gemini-agy (verdict CONFORME AVEC RÉSERVES, echange/
+revue-te-v164-3112/) : D1 result_cents null rendu en écart propre au lieu d'un plantage,
+D2 ratio passé aux fractions exactes, D3 double-signalement des champs *_cents retiré.
+Vitesse : rapide — analyse statique d'un petit fichier JSON, à la demande.
+"""
+
+import json
+import math
+import sys
+from fractions import Fraction
+
+LABELS = {"fact", "calculation", "analysis", "hypothesis"}
+STATUTS = {"confirmed", "contested", "undetermined", "refuted"}
+CONFIANCES = {"low", "medium", "high"}
+OPERATIONS = {"somme", "difference", "ratio"}
+
+
+def est_entier_ou_null(v):
+    return v is None or (isinstance(v, int) and not isinstance(v, bool))
+
+
+def arrondi_plus_proche(x):
+    """Arrondi à l'entier le plus proche, demi vers le haut — round() de Python étant
+    l'arrondi du pair, la convention déclarée exige « le plus proche » sans ambiguïté.
+    x peut être un Fraction : l'arrondi est alors EXACT, y compris pile sur une bordure .5."""
+    return int(math.floor(x + Fraction(1, 2))) if x >= 0 else -int(math.floor(-x + Fraction(1, 2)))
+
+
+def main():
+    if len(sys.argv) != 2:
+        print("Usage : python3 verifier_sortie_json.py <fichier.json>")
+        return 2
+    chemin = sys.argv[1]
+    try:
+        with open(chemin, encoding="utf-8") as f:
+            doc = json.load(f)
+    except OSError as e:
+        print("[ECART] lecture : %s" % e)
+        return 2
+    except json.JSONDecodeError as e:
+        print("[ECART] lecture : JSON invalide (%s)" % e)
+        return 2
+    if not isinstance(doc, dict):
+        print("[ECART] structure : la racine doit être un objet JSON unique.")
+        return 1
+
+    ecarts = []
+    ok = []
+
+    def defaut(msg):
+        ecarts.append(msg)
+
+    # --- established_facts[] -----------------------------------------------
+    faits = {}
+    ef = doc.get("established_facts")
+    if not isinstance(ef, list) or not ef:
+        defaut("structure : established_facts[] absent ou vide.")
+    else:
+        for i, fait in enumerate(ef):
+            where = "established_facts[%d]" % i
+            if not isinstance(fait, dict):
+                defaut("%s : n'est pas un objet." % where)
+                continue
+            fid = fait.get("id")
+            if not fid or not isinstance(fid, str):
+                defaut("%s : id manquant ou non texte." % where)
+                continue
+            if fid in faits:
+                defaut("%s : id dupliqué (%s)." % (where, fid))
+                continue
+            ev = fait.get("evidence")
+            if not (isinstance(ev, dict) and ev.get("source_id") and ev.get("locator")):
+                defaut("%s (%s) : evidence {source_id, locator} manquante ou vide." % (where, fid))
+            faits[fid] = fait.get("value_cents")
+        ok.append("established_facts : %d fait(s) lu(s), ids uniques." % len(faits))
+
+    # --- champs *_cents quelconques : entiers ou null ------------------------
+    # SEUL propriétaire du contrôle de typage des champs *_cents : ni la boucle
+    # established_facts ni verifier_computation ne repassent par ici en double.
+    def scanner_cents(noeud, chemin_cle):
+        if isinstance(noeud, dict):
+            for cle, val in noeud.items():
+                if cle.endswith("_cents") and not est_entier_ou_null(val):
+                    defaut("%s : champ « %s » = %r — doit être un entier ou null."
+                           % (chemin_cle, cle, val))
+                else:
+                    scanner_cents(val, "%s.%s" % (chemin_cle, cle))
+        elif isinstance(noeud, list):
+            for j, val in enumerate(noeud):
+                scanner_cents(val, "%s[%d]" % (chemin_cle, j))
+
+    scanner_cents(doc, "racine")
+
+    # --- claims[] -------------------------------------------------------------
+    claims_ids = set()
+    cl = doc.get("claims")
+    if not isinstance(cl, list) or not cl:
+        defaut("structure : claims[] absent ou vide.")
+    else:
+        for i, c in enumerate(cl):
+            where = "claims[%d]" % i
+            if not isinstance(c, dict):
+                defaut("%s : n'est pas un objet." % where)
+                continue
+            cid = c.get("id")
+            if not cid or not isinstance(cid, str):
+                defaut("%s : id manquant ou non texte." % where)
+                continue
+            if cid in claims_ids:
+                defaut("%s : id dupliqué (%s)." % (where, cid))
+                continue
+            claims_ids.add(cid)
+            if c.get("label") not in LABELS:
+                defaut("%s (%s) : label %r hors fact/calcul/analysis/hypothesis."
+                       % (where, cid, c.get("label")))
+            if c.get("status") not in STATUTS:
+                defaut("%s (%s) : status %r hors confirmed/contested/undetermined/refuted."
+                       % (where, cid, c.get("status")))
+            if c.get("confidence") not in CONFIANCES:
+                defaut("%s (%s) : confidence %r hors low/medium/high."
+                       % (where, cid, c.get("confidence")))
+            ev = c.get("evidence")
+            if isinstance(ev, dict):
+                if not (ev.get("source_id") and ev.get("locator")):
+                    defaut("%s (%s) : evidence (objet unique) sans source_id et locator." % (where, cid))
+            elif isinstance(ev, list):
+                if not ev:
+                    defaut("%s (%s) : evidence absente ou vide — toute affirmation porte sa source."
+                           % (where, cid))
+                for j, e in enumerate(ev):
+                    if not (isinstance(e, dict) and e.get("source_id") and e.get("locator")):
+                        defaut("%s (%s) : evidence[%d] sans source_id et locator."
+                               % (where, cid, j))
+            else:
+                defaut("%s (%s) : evidence absente, vide ou en forme non lue (attendu : objet unique"
+                       " {source_id, locator} ou liste de tels objets)." % (where, cid))
+            comp = c.get("computation")
+            if comp is not None:
+                verifier_computation(cid, c, comp, faits, defaut)
+        ok.append("claims : %d affirmation(s) lue(s), ids uniques." % len(claims_ids))
+
+    # --- hypotheses[] -----------------------------------------------------------
+    hy = doc.get("hypotheses")
+    if isinstance(hy, list):
+        for i, h in enumerate(hy):
+            where = "hypotheses[%d]" % i
+            if not isinstance(h, dict):
+                defaut("%s : n'est pas un objet." % where)
+                continue
+            hid = h.get("id", "?")
+            if h.get("claim_id") not in claims_ids:
+                defaut("%s (%s) : claim_id %r ne désigne aucun claim existant."
+                       % (where, hid, h.get("claim_id")))
+            for cle in ("arguments_for", "arguments_against"):
+                args = h.get(cle)
+                if args is None:
+                    continue
+                if not isinstance(args, list):
+                    defaut("%s (%s) : %s doit être une liste d'ids de claims."
+                           % (where, hid, cle))
+                    continue
+                for a in args:
+                    if a not in claims_ids:
+                        defaut("%s (%s) : %s contient %r — id de claim inconnu."
+                               % (where, hid, cle, a))
+        ok.append("hypotheses : %d présente(s). " % len(hy))
+
+    # --- limitations[] ------------------------------------------------------------
+    lim = doc.get("limitations")
+    if isinstance(lim, list):
+        for i, l in enumerate(lim):
+            where = "limitations[%d]" % i
+            if not (isinstance(l, dict) and l.get("check") and l.get("reason")
+                    and l.get("consequence")):
+                defaut("%s : champs check/reason/consequence incomplets." % where)
+        ok.append("limitations : %d déclarée(s)." % len(lim))
+
+    # --- bilan ----------------------------------------------------------------------
+    print("Vérification de %s" % chemin)
+    for ligne in ok:
+        print("  [OK]   %s" % ligne.rstrip())
+    for ligne in ecarts:
+        print("  [ECART] %s" % ligne)
+    n_calc = sum(1 for c in (cl or []) if isinstance(c, dict) and c.get("computation"))
+    print("Bilan : %d écart(s), %d computation(s) recalculée(s), %d fait(s) en réserve d'opérandes."
+          % (len(ecarts), n_calc, len(faits)))
+    if ecarts:
+        print("Verdict : ECARTS SIGNALES — le rédacteur doit réparer ou nommer.")
+        return 1
+    print("Verdict : RAS — ce qui est vérifiable ici tombe juste.")
+    return 0
+
+
+def verifier_computation(cid, claim, comp, faits, defaut):
+    where = "computation du claim %s" % cid
+    if not isinstance(comp, dict):
+        defaut("%s : n'est pas un objet {operation, operands, result_cents}." % where)
+        return
+    op = comp.get("operation")
+    ops = comp.get("operands")
+    res = comp.get("result_cents")
+    if op not in OPERATIONS:
+        defaut("%s : operation %r hors somme/difference/ratio." % (where, op))
+        return
+    if not (isinstance(ops, list) and ops):
+        defaut("%s : operands absent ou vide." % where)
+        return
+    vals = []
+    inconnus = []
+    mauvaises = []
+    for o in ops:
+        if o not in faits:
+            inconnus.append(o)
+        elif isinstance(faits[o], bool) or not isinstance(faits[o], int):
+            mauvaises.append(o)
+        else:
+            vals.append(faits[o])
+    if inconnus:
+        defaut("%s : opérande(s) inconnue(s) des faits établis : %s."
+               % (where, ", ".join(str(o) for o in inconnus)))
+    if mauvaises:
+        defaut("%s : opérande(s) sans valeur entière exploitable (null ou mal typée ;"
+               " le champ fautif est nommé par le scan *_cents) : %s."
+               % (where, ", ".join(str(o) for o in mauvaises)))
+    if inconnus or mauvaises:
+        return
+    if not est_entier_ou_null(res):
+        return  # type de result_cents déjà nommé par le scan *_cents
+    if res is None:
+        defaut("%s : result_cents null alors que les opérandes portent des valeurs"
+               " — calcul non rendu." % where)
+        return
+    if op == "somme":
+        attendu = sum(vals)
+    elif op == "difference":
+        if len(vals) != 2:
+            defaut("%s : difference exige exactement deux opérandes (rendu : %d)."
+                   % (where, len(vals)))
+            return
+        attendu = vals[0] - vals[1]
+    else:  # ratio
+        if len(vals) != 2:
+            defaut("%s : ratio exige exactement deux opérandes (rendu : %d)."
+                   % (where, len(vals)))
+            return
+        if vals[1] == 0:
+            defaut("%s : ratio — diviseur nul (%s)." % (where, ops[1]))
+            return
+        attendu = arrondi_plus_proche(Fraction(vals[0] * 100, vals[1]))
+    if res == attendu:
+        return
+    defaut("%s : %s sur [%s] rendu %s centimes, recalcul %s centimes (écart de %s)."
+           % (where, op, ", ".join(ops), res, attendu, abs(res - attendu)))
+
+
+if __name__ == "__main__":
+    sys.exit(main())
