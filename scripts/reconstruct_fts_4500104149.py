@@ -22,6 +22,9 @@ if len(data) != 81781874:
 if hashlib.sha256(data).hexdigest() != "744489b877f16d218a57cfded3b5e0e994d4c2d16ceb6a0b5f5112abaf56ec20":
     sys.exit("ERREUR: sha256 inattendu pour %s" % CSV)
 key = b"4500104149.00010,"
+occurrences = data.count(key)
+if occurrences != 1:
+    sys.exit("ERREUR: clé %r attendue une seule fois dans l'export, trouvé %d — ancrage ambigu, compléter le motif avant jeu" % (key.decode(), occurrences))
 s = data.index(key)
 line_start = data.rfind(b"\n", 0, s) + 1
 line_end = data.find(b"\n", line_start)
@@ -39,7 +42,7 @@ for i in (18, 22, 23, 24):
     print("champ[%d]" % i, "=", hdr[i], "->", row[i], "offset_ligne=", cur)
 a = Decimal(row[18].replace(",", "")); b = Decimal(row[22].replace(",", ""))
 print("contracte(col19)", a, "| total_A+B(col23)", b, "| consume(col24)", row[23])
-print("ecart_total_contracte", b - a, "EUR")
+print("écart_total_contracte", b - a, "EUR")
 # octet nomme : les chiffres « .51 » du champ contracte — positions en OCTETS bruts
 needle_a = b'"252,001.51"'
 needle_b = b'"252,002.00"'

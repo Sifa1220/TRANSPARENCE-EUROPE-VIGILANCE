@@ -15,7 +15,7 @@ tout refaire depuis la fiche sans l'auteur.
 3. FILTRE — sélection des lignes du dossier : commande nommée, pattern, nombre de lignes retenues.
 4. SOMMES — recalcul ligne à ligne : script nommé, convention de séparateurs inspectée puis écrite
    PAR fichier (ex. project.csv CORDIS H2020 = point-virgule + virgule décimale ; organization.csv du
-   MÊME export = point décimal ; FTS 2025 = virgules de milliers + point décimal — mesuré le
+   MÊME export = point décimal pour netEcContribution, virgule pour totalCost ; FTS 2025 = virgules de milliers + point décimal — mesuré le
    31/12/2026 : la convention s'inspecte, jamais ne se présume, PAR fichier ET PAR colonne où le fichier mêle les deux décimales (mesuré le 31/12/2026 : organization.csv netEcContribution au point, totalCost à la virgule sur une même ligne — « PAR fichier » seul reste trop grossier)), résultat au centime en arithmétique décimale exacte (jamais de flottant binaire nu pour
    le centime). Comparaison canonique : valeur annoncée vs valeur recalculée depuis les lignes de la
    même source.
@@ -38,8 +38,7 @@ tout refaire depuis la fiche sans l'auteur.
   chiffre du corps publié et remonter maillon par maillon jusqu'à la borne basse de sa chaîne.
 - Si un maillon casse, la chaîne a un trou : on nomme le trou, on ne « répare » pas en régénérant du
   texte.
-- Maillon 1 BLOQUANT : tout chiffre qui repose sur un export brut exige au maillon 1 son quadruple
-  complet (nom exact, taille en octets, sha256, date+heure de téléchargement). Un maillon 1
+- Maillon 1 BLOQUANT : tout chiffre qui repose sur un export brut exige au maillon 1 ses quatre attributs obligatoires (nom exact, taille en octets, sha256, date+heure de téléchargement) — à ne pas confondre avec le « quadruple » QUI+QUAND+COMMANDE+PREUVE exigé par chaque maillon rempli. Un maillon 1
   incomplètement rempli fait démarrer la généalogie sur un trou : le nommer tel quel plutôt que le
   combler a posteriori par une reconstruction.
 - Cache = minerai : quand le fichier téléchargé EST la copie conservée localement (aucun second
@@ -61,10 +60,10 @@ DOSSIER : {reference} — {acronyme}
 
 Chaque maillon rempli porte son quadruple QUI + QUAND + COMMANDE + PREUVE ; le gabarit ci-dessus en nomme les champs saillants ({rôle ou pseudonyme} = QUI, {AAAA-MM-JJ HH:MM} = QUAND, {commande}/{script} = COMMANDE, sha256/{hash}, {chemin cache anonymisé} ou {URL API} = PREUVE) — un trou se nomme (« Non disponible », « pas de dépôt »), il ne se tait pas ; la règle de remplissage complet reste celle énoncée plus haut (ligne des Règles de la fiche).
 
-## Spécimen joué le 30/12/2026 (preuve vivante de la fiche)
+## Spécimen joué le 30/12/2026 (extrait partiel — maillons 1 et 4 ; preuve vivante de la fiche)
 - Minerai FTS 2025 : export officiel public `2025_FTS_dataset_en.csv`, 81 781 874 octets,
   sha256 744489b877f16d218a57cfded3b5e0e994d4c2d16ceb6a0b5f5112abaf56ec20, téléchargé le 29/12/2026
-  depuis la source officielle du Financial Transparency System ; empreinte revérifiée à chaque
+  depuis la source officielle du Financial Transparency System ; heure de téléchargement, commande de téléchargement et rôle/pseudonyme du téléchargeur (QUI) non consignés à l'origine (mtime local du fichier : 29/12/2026 11h49 — info secondaire au rang prévu) ; empreinte revérifiée à chaque
   relance.
 - Maillon 4 + borne basse : écart de 0,49 EUR du dossier FTS2025-4500104149_00010 reconstruit au
   centime entre les offsets absolus 22 791 881 (« Beneficiary's estimated contracted amount (EUR) »

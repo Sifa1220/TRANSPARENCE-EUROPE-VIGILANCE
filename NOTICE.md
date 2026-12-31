@@ -26,5 +26,5 @@ contentUpdateDate).
 « Vérification citoyenne subventions UE — COMPAGNON pour Fabrice, basé sur les travaux
 communautaires Transparence Europe ».
 
-Les exemples chiffrés proviennent de données publiques CORDIS (fiche 101083409) ; aucun
+Les exemples chiffrés proviennent de données publiques CORDIS et FTS (fiches et dossiers cités dans SKILL.md et PROCEDURE-MARCHE-ARRIERE.md, dont la fiche CORDIS 101083409) ; aucun
 secret, aucune donnée personnelle nominative n'y figure.
