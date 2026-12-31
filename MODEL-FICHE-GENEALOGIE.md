@@ -16,7 +16,7 @@ tout refaire depuis la fiche sans l'auteur.
 4. SOMMES — recalcul ligne à ligne : script nommé, convention de séparateurs inspectée puis écrite
    PAR fichier (ex. project.csv CORDIS H2020 = point-virgule + virgule décimale ; organization.csv du
    MÊME export = point décimal ; FTS 2025 = virgules de milliers + point décimal — mesuré le
-   31/12/2026 : la convention s'inspecte, jamais ne se présume), résultat au centime en arithmétique décimale exacte (jamais de flottant binaire nu pour
+   31/12/2026 : la convention s'inspecte, jamais ne se présume, PAR fichier ET PAR colonne où le fichier mêle les deux décimales (mesuré le 31/12/2026 : organization.csv netEcContribution au point, totalCost à la virgule sur une même ligne — « PAR fichier » seul reste trop grossier)), résultat au centime en arithmétique décimale exacte (jamais de flottant binaire nu pour
    le centime). Comparaison canonique : valeur annoncée vs valeur recalculée depuis les lignes de la
    même source.
 5. CORPS — rédaction du livrable : nombre de caractères réellement relu, verdict gradué A-E,
@@ -53,7 +53,7 @@ DOSSIER : {reference} — {acronyme}
 1. MINERAI    : {nom export} | {taille} o | sha256 {hash} | téléchargé {AAAA-MM-JJ HH:MM} par {rôle ou pseudonyme} | objet : {nature} | source : {URL officielle}
 2. INSTANTANÉ : {chemin cache anonymisé} | {taille} o | sha256 {hash} | mtime {AAAA-MM-JJ HH:MM} (info secondaire)
 3. FILTRE     : {commande} | pattern {…} | {N} lignes retenues
-4. SOMMES     : {script} | convention {séparateurs PAR fichier inspectés} | annoncée {X.XX €} vs recalculée {Y.YZ €} = écart {Z.ZZ €} (décimal exact)
+4. SOMMES     : {script} | convention {séparateurs PAR fichier et PAR colonne inspectés} | annoncée {X.XX €} vs recalculée {Y.YZ €} = écart {Z.ZZ €} (décimal exact)
 5. CORPS      : {chemin public ou local anonymisé} | {N} caractères relus | verdict {A|B|C|D|E} confiance {Élevée|Moyenne|Faible}
 6. ACCUSÉ     : {URL API} | HTTP {code} | {AAAA-MM-JJ HH:MM} | contribution {id ou Aucun}   ← si dépôt ; sinon état nommé « pas de dépôt », chaîne arrêtée au maillon 5
 7. MODÉRATION : {état} | constaté {AAAA-MM-JJ} par {commande}   ← si dépôt

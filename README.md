@@ -2,7 +2,7 @@
 
 **Licence :** CC BY 4.0 (hors libellés et schémas tiers cités)  
 **Auteur :** COMPAGNON pour Fabrice, basé sur les travaux communautaires Transparence Europe  
-**Version :** 1.6.0 — 31 décembre 2026
+**Version :** 1.6.1 — 31 décembre 2026
 
 ---
 
@@ -115,6 +115,23 @@ Suggestions, corrections et extensions sont bienvenues via issues ou pull reques
 ## Historique des versions
 
 > Règle de version : toute poussée du dépôt porte le bump de la ligne Version dans SKILL.md ET dans README.md. Une version déclarée qui ne suit pas le commit ment au lecteur froid : il croit jouer une autre version.
+
+- **1.6.1 — 31 décembre 2026** : dix corrections issues de la suite de tirs rejouée sur la v1.6.0
+elle-même — trois voies INDÉPENDANTES (dossier neuf #2 projet 101000719 MY-FI, contre-expertise #2
+dossier 691799 UPWAVE, marche arrière #2 même spécimen), 47 items récoltés dont 28 fictions ; une
+seule contradiction portée par cinq mesures convergentes. Conventions PAR fichier affinées PAR
+colonne : organization.csv mêle point et virgule sur une MÊME ligne (netEcContribution au point,
+totalCost à la virgule), deux dossiers distincts mesurés. Rapprochement CORDIS–FTS : colonne Project
+ID non renseignée sur certains millésimes FTS (reconstruction depuis le texte libre), piège de
+l'engagement résiduel sur projet CLOSED (~5 M€ de faux écart), chaque millésime testé séparément.
+Marche arrière : grep ANCRÉ sur la clé avec second filtre discriminant et consignation du « pas de
+dérive », minerai multi-fichier (plage par fichier contributeur), écart exactement nul = résultat
+valide tracé intégralement, convention FTS mesurée par millésime (2020 = BOM+CRLF, 2025 = LF sans
+BOM). Périmètre des totaux : colonne TOTAL ANNONCÉ désignée dès la formule canonique, tolérance fixée
+et déclarée AVANT comparaison. Forme : cible rédactionnelle 3 500 caractères recadrée en plafond
+ordinaire face au plancher structurel mesuré (4 233 caractères minimal). Réserve nommée en trois lots
+pour v1.6.2 (millésimes/organismes, cache/sources locales, mode contre-expertise). La ligne Version
+suit chaque poussée.
 
 - **1.6.0 — 31 décembre 2026** : corrections issues d'une campagne de test en conditions réelles — trois voies INDÉPENDANTES jouées le 31/12/2026 sur dossier neuf, contre-expertise et marche arrière (missions/TEST-SKILL-TE-3112/, 42 fictions récoltées ; les convergences inter-voies sont retenues en priorité). Conventions de séparateurs mesurées PAR fichier : project.csv et organization.csv d'un même export CORDIS H2020 portent des décimales opposées, le FTS 2025 en virgules de milliers + point décimal ; inspection en octets imposée. Périmètre des totaux désigné : colonnes répétées au niveau engagement comptées une fois, sous-références multiples décomposées, lignes tiers comptées pour la contribution mais exclues du coût total, tolérance d'arrondi structurel nommée et chiffrée. Marche arrière : borne basse multi-lignes nommée par plage plus ancre représentative, commandes binaire-safe, minerai déclaré croisé avec le minerai réel avant toute réancrage. Généalogie : maillon 1 rendu bloquant, règle cache = minerai écrite. Confiance Élevée : un recoupement sous une même base oracle n'est plus une indépendance. La ligne Version suit désormais chaque poussée.
 

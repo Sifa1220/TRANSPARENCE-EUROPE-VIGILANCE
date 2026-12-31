@@ -13,21 +13,31 @@ citée (étape 0).
 1. Partir du chiffre publié (phrase du corps déposé ou de l'avis analysé, avec son [n] de source).
 2. Localiser le CORPS : nombre de caractères réellement relu, phrase retrouvée au grep -F.
 3. Identifier la SOMME qui produit ce chiffre : script nommé + convention de séparateurs inspectée
-   puis citée PAR fichier. Le minerai désigné par la mission ou déclaré par le corps est vérifié
-   contenir la clé AVANT toute réancrage (grep -c <clé> <export>) ; s'il ne la contient pas, le
-   corps repose en réalité sur un autre export — le nommer, vérifier son empreinte, réancrer
-   dessus (cas mesuré le 31/12/2026 : corps 876190 énoncé sur FTS 2025, reposant en réalité sur
-   CORDIS H2020/ECSEL — grep -c 876190 dans le FTS = 0).
+   puis citée PAR fichier. Le ou LES minerais désignés par la mission ou déclarés par le corps sont vérifiés contenir la clé
+AVANT tout réancrage — grep ANCRÉ sur le champ cité, jamais la clé nue : grep -c '"<clé>"' <export>
+plus un second filtre discriminant consigné dans la fiche (nom du bénéficiaire ou champ porteur).
+Une clé courte matche des fragments tiers — mesuré le 31/12/2026 dossier 691799 : grep -c '691799'
+non ancré rend 9 occurrences dont AUCUNE du dossier (JAG.691799 d'un autre projet, TVA d'un
+bénéficiaire). S'il ne la contient pas, le corps repose en réalité sur un autre export — le nommer,
+vérifier son empreinte, réancrer dessus (cas mesuré le 31/12/2026 : corps 876190 énoncé sur FTS
+2025, reposant en réalité sur CORDIS H2020/ECSEL — grep -c 876190 dans le FTS = 0). Quand le grep
+ancré TROUVE la clé, le consigner aussi (« clé présente, aucun décalage de minerai ») : l'absence
+de dérive est un fait qui se note, pas un silence. Pour un minerai MULTI-FICHIER, vérifier la clé
+dans CHACUN des fichiers déclarés et nommer lequel porte quoi (plafond vs somme).
 4. Retracer les LIGNES qui composent la somme : offsets des champs dans la ligne source.
 5. Nommer la BORNE BASSE : pour un export CSV/JSON, offset absolu des chiffres du centime dans le
    fichier minerai, contenu relu en hex ; pour une source web/PDF, référence primaire complète
    consultée. Quand la chaîne porte une SOMME sur N lignes, la borne basse est un ENSEMBLE :
    nommer la plage de offsets du premier au dernier champ retenu PLUS une ancre représentative
-   relue octet par octet — jamais un offset unique prétendant porter la somme. Tous les offsets
+   relue octet par octet — jamais un offset unique prétendant porter la somme. Une chaîne multi-fichiers porte UNE PLAGE PAR fichier contributeur, chacune nommée avec son propre fichier, son compte de lignes et ses propres bornes — un dossier peut répartir plafond et contributions sur deux fichiers distincts (cas mesuré le 31/12/2026, dossier 691799 : plafond dans project.csv, 9 contributions nettes dans organization.csv). Le pas 4 nomme les offsets LIGNE PAR LIGNE dans leur fichier ; le pas 5 forme les ENSEMBLES et pose l'ancre — les deux pas ne se dupliquent pas. Tous les offsets
    SE MESURENT EN OCTETS avec un outil binaire-safe (dd skip=<N> count=<n> | od -c,
    tail -c, head -c, grep -b) : tout comptage en caractères décale la borne sur les lignes
    accentuées (décalage mesuré d'un octet, ligne OY EVERON AB du dossier 876190, 31/12/2026).
 6. Conclure : la reconstruction retombe sur le chiffre publié (chaîne tenue) ou non (trou nommé).
+Un écart EXACTEMENT NUL est un résultat valide à part entière : la chaîne se trace intégralement
+quand même — offsets lus en octets, empreintes citées, ancre posée (cas mesuré le 31/12/2026,
+dossier 691799 : écart 0,00 € entre plafond et Σ nettes, chaîne tenue jusqu'à l'offset) ; il ne se
+conclut pas « rien à faire ».
 
 Ordre de jeu recommandé quand la borne basse est un offset : commencer par le pas 5 (c'est l'ancre —
 la plus dure à poser), puis vérifier les pas 4 à 1 dans l'ordre montant. Le spécimen ci-dessous joue
@@ -65,7 +75,11 @@ vérification montante, par le script déterministe de reconstruction publié da
   SKILL.md) : virgules = séparateurs de milliers, point = décimale — distincte de la convention CORDIS
   observée (point-virgule + virgule décimale). Le retrait des séparateurs de milliers sur ces valeurs
   laisse Decimal exact au centime.
-- Conventions d'offsets et d'empreintes (valables pour tout export binaire cité dans cette annexe) : index zéro-based depuis le premier octet du fichier exact téléchargé ; dans cette annexe les plages notées X–Y sont INCLUSIVES aux deux bornes (octet Y compris) — une tranche semi-ouverte de script [X, Y[ couvre donc les octets X à Y−1 inclus, soit la plage notée X–(Y−1) ; la numérotation « col N » affichée est 1-based (index internes des scripts décalés d'un cran) ; sha256 du fichier entier obligatoire, empreintes ligne/champ complémentaires jamais substitutives ; le minéral FTS cité plus haut est UTF-8 sans BOM à fins de ligne LF seules (mesuré sur l'intégralité le 31/12/2026 : 0 octet CR, taille concordante avec la valeur publiée) — toute longueur en octets suppose ces conventions.
+- Conventions d'offsets et d'empreintes (valables pour tout export binaire cité dans cette annexe) : index zéro-based depuis le premier octet du fichier exact téléchargé ; dans cette annexe les plages notées X–Y sont INCLUSIVES aux deux bornes (octet Y compris) — une tranche semi-ouverte de script [X, Y[ couvre donc les octets X à Y−1 inclus, soit la plage notée X–(Y−1) ; la numérotation « col N » affichée est 1-based (index internes des scripts décalés d'un cran) ; sha256 du fichier entier obligatoire, empreintes ligne/champ complémentaires jamais substitutives ; le minéral FTS 2025 cité plus haut est UTF-8 sans BOM à fins de ligne LF seules (mesuré sur
+l'intégralité le 31/12/2026 : 0 octet CR, taille concordante avec la valeur publiée) — convention
+MESURÉE PAR MILLÉSIME, jamais générique : le FTS 2020 porte un BOM (ef bb bf) et des fins de ligne
+CRLF (97 653 octets CR comptés sur le fichier entier, mesuré le 31/12/2026), les exports CORDIS sont
+en LF ; tout offset, toute longueur et tout comptage de lignes varient selon le fichier cité — toute longueur en octets suppose ces conventions.
 - Reconstruction : 252 002,00 − 252 001,51 = 0,49 EUR — retombe exactement sur l'écart rapporté.
 
 Verdict de la marche arrière : CHAÎNE ARITHMÉTIQUE TENUE — du chiffre public à la borne basse en octets nommés,
@@ -85,5 +99,6 @@ supposée faute administrative. Ce qu'en a conclu la source tierce relève de so
   organization.csv du même export au point décimal (mesuré le 31/12/2026, dossier 876190). La
   convention déclarée par un déposant se croise avec la convention mesurée par fichier ; une
   divergence nomme un trou de traçabilité même quand la chaîne arithmétique tient.
+- La granularité descend SOUS le fichier : des colonnes d'un MÊME fichier portent parfois des conventions opposées (mesuré le 31/12/2026 sur deux dossiers distincts : organization.csv netEcContribution/ecContribution au point, totalCost à la virgule, sur une même ligne ; project.csv ecMaxContribution « 5402393 » entier contre totalCost « 6538922,78 » de la même ligne) ; l'inspection et la citation se font colonne par colonne.
 - Le test marche aussi sur un chiffre produit par un tiers — c'est là qu'il est utile : il sépare ce
   qui se reproduit ou non (les chiffres) de ce qui se juge ailleurs (les qualifications).
