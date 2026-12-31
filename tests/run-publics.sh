@@ -139,6 +139,84 @@ PY
 ); rc=$?
 if [ "$rc" -eq 0 ]; then pass "B8-tableau-dore $tableau"; else fail "B8-tableau-dore" "$tableau"; fi
 
+# B9 — politique null de la notice : un partenaire au net vide → aucune somme rendue,
+#      limitation part_vide_somme nommée, ratio toujours présent. (Grief bloquant du
+#      premier rapport copilote GitHub du 01/01 : la somme des deux autres passait sans réserve.)
+mkdir -p "$TMP/null-partenaire"
+cp "$ICI/fixtures/project.csv" "$TMP/null-partenaire/"
+sed 's/^900000001;ORG-B;2;Partenaire B;600000\.75;/900000001;ORG-B;2;Partenaire B;;/' \
+    "$ICI/fixtures/organization.csv" > "$TMP/null-partenaire/organization.csv"
+python3 "$SCR/extraire_paquet.py" "$RACINE/REFERENTIEL.json" "$TMP/null-partenaire" 900000001 \
+    > "$TMP/paquet-null.json" 2>/dev/null; rc_extr=$?
+python3 "$SCR/verifier_sortie_json.py" "$TMP/paquet-null.json" >/dev/null 2>&1; rc_verif=$?
+b9=$(python3 - "$TMP/paquet-null.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+ops = [c.get("computation", {}).get("operation") for c in d.get("claims", [])]
+checks = {l.get("check") for l in d.get("limitations", [])}
+print(("SOMME PRESENTE MALGRE NULL; " if "somme" in ops else "") +
+      ("PART_VIDE MUETTE; " if "part_vide_somme" not in checks else "") +
+      ("RATIO PERDU; " if "ratio" not in ops else "") + "ok")
+PY
+)
+if [ "$rc_extr" -eq 0 ] && [ "$rc_verif" -eq 0 ] && [ "$b9" = "ok" ]; then
+    pass "B9-politique-null rc0/rc0, somme absente et nommée, ratio tenu"
+else
+    fail "B9-politique-null" "extr=$rc_extr verif=$rc_verif $b9"
+fi
+
+# B10 — partenaire unique : omission nommée, jamais silencieuse (second cas du même rapport).
+mkdir -p "$TMP/seul-partenaire"
+cp "$ICI/fixtures/project.csv" "$TMP/seul-partenaire/"
+printf 'projectID;organisationID;order;shortName;netEcContribution;totalCost\n900000001;ORG-A;1;Partenaire A;400000.25;600000,50\n' \
+    > "$TMP/seul-partenaire/organization.csv"
+python3 "$SCR/extraire_paquet.py" "$RACINE/REFERENTIEL.json" "$TMP/seul-partenaire" 900000001 \
+    > "$TMP/paquet-seul.json" 2>/dev/null; rc_extr=$?
+b10=$(python3 - "$TMP/paquet-seul.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+ops = [c.get("computation", {}).get("operation") for c in d.get("claims", [])]
+checks = {l.get("check") for l in d.get("limitations", [])}
+print(("SOMME PRESENTE; " if "somme" in ops else "") +
+      ("OMISSION MUETTE; " if "partenaire_unique_somme" not in checks else "") + "ok")
+PY
+)
+if [ "$rc_extr" -eq 0 ] && [ "$b10" = "ok" ]; then
+    pass "B10-partenaire-unique omission nommée"
+else
+    fail "B10-partenaire-unique" "extr=$rc_extr $b10"
+fi
+
+# B11 — titre déclaré dans la notice : le paquet porte le title du CSV, pas l'identifiant.
+b11=$(python3 - "$TMP/paquet.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+attendu = "Projet de test public des bancs du skill"
+print("TITRE ABSENT (%r)" % d.get("projet") if d.get("projet") != attendu else "ok")
+PY
+)
+if [ "$b11" = "ok" ]; then pass "B11-titre-declare au paquet"; else fail "B11-titre-declare" "$b11"; fi
+
+# B12 — comparateur : deux claims de clés différentes = deux solos nommés, jamais appariés par rang.
+python3 - "$TMP/paquet.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+for c in d["claims"]:
+    comp = c.get("computation")
+    if isinstance(comp, dict) and comp.get("operation") == "ratio":
+        comp["operands"] = list(reversed(comp["operands"]))
+json.dump(d, open(sys.argv[1] + ".varie", "w", encoding="utf-8"), ensure_ascii=False)
+PY
+python3 "$SCR/comparer_sorties_json.py" "$TMP/paquet.json" "$TMP/paquet.json.varie" "$RACINE/REFERENTIEL.json" \
+    > "$TMP/cmp-solos.out" 2>&1; rc=$?
+solo_a=$(grep -c '/claims/[0-9]* (dans A) : présente seulement dans A' "$TMP/cmp-solos.out")
+solo_b=$(grep -c '/claims/[0-9]* (dans B) : présente seulement dans B' "$TMP/cmp-solos.out")
+if [ "$rc" -eq 1 ] && [ "$solo_a" -ge 1 ] && [ "$solo_b" -ge 1 ]; then
+    pass "B12-comparateur-solos-nommes rc1 ($solo_a+$solo_b pointés)"
+else
+    fail "B12-comparateur-solos-nommes" "rc=$rc soloA=$solo_a soloB=$solo_b $(grep -m2 'ÉCART' "$TMP/cmp-solos.out")"
+fi
+
 echo "---"
 if [ "$N_ECHECS" -eq 0 ]; then
     echo "BILAN : tous les bancs publics passent."

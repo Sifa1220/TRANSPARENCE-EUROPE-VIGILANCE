@@ -33,6 +33,7 @@
       "guillemet": "\"",
       "casse_champs_preservee": true,
       "colonne_cle": "id",
+      "label_columns": ["acronym", "title", "frameworkProgramme"],
       "cardinalite_lignes_pour_cle": {"min": 1, "max": 1},
       "colonnes_a_extraire": ["acronym", "title", "frameworkProgramme", "ecMaxContribution", "totalCost"],
       "pin_canonique": {
@@ -114,7 +115,7 @@
   "computations_par_defaut": {
     "cordis_h2020": [
       {"cle": "somme_nettes", "operation": "somme", "operands_prefix": "net:", "question_visée": "La somme des contributions nettes retombe-t-elle sur le plafond ?"},
-      {"cle": "ecart_plafond_nettes", "operation": "difference", "operands": ["plafond", "somme_des_nettes"], "question_visée": "Quel est l'écart entre plafond et somme des parts nettes ?"},
+      {"cle": "ecart_plafond_nettes", "operation": "difference", "operands": ["plafond", "somme_des_nettes"], "question_visée": "Quel est l'écart entre plafond et somme des parts nettes ?", "regime_emission": "non émise par l'extracteur tant qu'aucune oracle citée n'existe — décision du 31/12/2026 sous mandat COMPAGNON (registre ETAT-DES-CHOIX ; texte intégral memoire/decisions/SYNthese-ancetres.md) : la différence attendra une source externe nommée et datée. Alignement code↔notice consigné après premier rapport copilote GitHub du 01/01/2027."},
       {"cle": "ratio_plafond_cout_total", "operation": "ratio", "operands": ["plafond", "cout_total"], "question_visée": "Quelle part du coût total prend en charge le plafond UE ?"}
     ],
     "politique_null": "toute opération dont un opérande est null n'est PAS calculée ; une entrée limitations[] la nomme — jamais de 0 silencieux"

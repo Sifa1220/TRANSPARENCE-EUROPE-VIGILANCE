@@ -282,12 +282,19 @@ def extraire(ref, profils, dossier, id_projet):
         return claim_id
 
     nets_valides = [fait for fait in faits if fait["id"] in net_ids and isinstance(fait["value_cents"], int)]
-    if len(nets_valides) >= 2:
+    # Politique null de la notice (computations_par_defaut.politique_null) : toute opération dont
+    # un opérande est null N'EST PAS calculée et une limitation la nomme. Premier rapport copilote
+    # GitHub du 01/01 : un partenaire vide laissait passer la somme des deux autres sans réserve ;
+    # un partenaire unique passait sans aucune trace. Les deux cas sont maintenant nommés.
+    if null_nette:
+        limitations.append({"check": "part_vide_somme", "reason": "au moins une part nette est vide/null (%d concernée(s), premières : %s)" % (len(null_nette), ", ".join(null_nette[:5])),
+                            "consequence": "aucune somme rendue — la politique null de la notice interdit de calculer une opération dont un opérande est null ; jamais de 0 silencieux, relecture humaine pour compléter"})
+    elif len(nets_valides) >= 2:
         somme_clair = sum(int(fait["value_cents"]) for fait in nets_valides)
         ajouter_claim("somme", net_ids, somme_clair, "La somme des contributions nettes retombe-t-elle sur le plafond ?")
-    elif null_nette or not nets_valides:
-        limitations.append({"check": "part_vide_somme", "reason": "au moins une part nette est vide/null (%d concernée(s), premières : %s)" % (len(null_nette), ", ".join(null_nette[:5])),
-                            "consequence": "aucune somme rendue ; jamais de 0 silencieux — relecture humaine pour compléter"})
+    else:
+        limitations.append({"check": "partenaire_unique_somme", "reason": "un seul partenaire renseigné (%s) — la somme d'un opérande unique n'est pas rendue" % (nets_valides[0]["id"] if nets_valides else "?"),
+                            "consequence": "omission nommée, jamais silencieuse (second cas du rapport copilote GitHub du 01/01)"})
     if plafond is None or cout_total is None:
         qui = "plafond" if plafond is None else "coût total"
         limitations.append({"check": "operande_vide_ratio", "reason": "opérande %s vide/null dans project.csv" % qui,

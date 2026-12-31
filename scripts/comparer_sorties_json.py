@@ -132,8 +132,11 @@ def walk(a, b, chemin, ecarts, ignor):
 
 
 def appairer_semantique(doc_a, doc_b, nom, clef_fn, ecarts, nom_entree):
-    """Clé sémantique d'abord ; les solos à clé connue se rattrapent par rang — un seul
-    écart pointé pour un défaut, jamais la scission « SEUL dans A + SEUL dans B ».
+    """Clé sémantique d'abord ; un solo reste solo, nommé « présente seulement dans … ».
+    Jamais de rattrapage par rang : la notice (comparison.appariement) interdit le repli sur
+    l'id ni sur la position — premier rapport copilote GitHub du 01/01/2027, grief confirmé
+    au disque. Un défaut pointé produit donc deux écarts nommés plutôt qu'un appariement
+    trompeur entre deux entrées qui ne portent pas la même affirmation.
     nom = clé du dictionnaire ; les pointeurs affichés portent le chemin '/nom/...'."""
     base = "/" + nom
     mapa, mapb = {}, {}
@@ -151,12 +154,11 @@ def appairer_semantique(doc_a, doc_b, nom, clef_fn, ecarts, nom_entree):
                 raise ValueError("%s : deux entrées même clé dans le document %s — jamais d'appariement silencieux" % (base, lettres))
             cible[cle] = i
     paires = [(mapa[c], mapb[c]) for c in sorted(set(mapa) & set(mapb), key=dump_stable)]
-    solos_a, solos_b = sorted(i for c, i in mapa.items() if c not in mapb), sorted(j for c, j in mapb.items() if c not in mapa)
-    n = min(len(solos_a), len(solos_b))
-    paires.extend(zip(solos_a[:n], solos_b[:n]))
-    for i in solos_a[n:]:
+    solos_a = sorted(i for c, i in mapa.items() if c not in mapb)
+    solos_b = sorted(j for c, j in mapb.items() if c not in mapa)
+    for i in solos_a:
         ecarts.append(("%s/%d (dans A)" % (base, i), "présente seulement dans A", dump_stable(doc_a[nom][i])[:80], None))
-    for j in solos_b[n:]:
+    for j in solos_b:
         ecarts.append(("%s/%d (dans B)" % (base, j), "présente seulement dans B", None, dump_stable(doc_b[nom][j])[:80]))
     return paires
 
