@@ -114,6 +114,19 @@ def lire_notice(chemin_notice):
             "pin_sha": (p.get("pin_canonique") or {}).get("sha256"),
             "montants": pour_col,
         }
+    # Garde de portance (premier point du rapport Claude du 01/01) : computations_par_defaut
+    # doit porter les calculs que l'extracteur émet — soit ces champs sont lus et gouvernants,
+    # soit ils se retirent. Vidés ou dévoyés, l'extracteur refuse en rc 2 nommé plutôt que de
+    # laisser la notice promettre plus que le script ne fait en silence.
+    attendus_comp = [("somme_nettes", "somme"), ("ecart_plafond_nettes", "difference"), ("ratio_plafond_cout_total", "ratio")]
+    decl = (ref.get("computations_par_defaut") or {}).get("cordis_h2020")
+    if not isinstance(decl, list):
+        raise ValueError("notice : computations_par_defaut.cordis_h2020 absent ou non-liste — les calculs émis par l'extracteur (somme, ratio) y sont déclarés ou rien")
+    pairs = {(e.get("cle"), e.get("operation")) for e in decl if isinstance(e, dict)}
+    manquants = [c for c in attendus_comp if c not in pairs]
+    if manquants:
+        raise ValueError("notice : computations_par_defaut ne porte plus %s — calcul(s) émis sans déclaration, refus nommé (rapport Claude 01/01/2027)"
+                         % ", ".join("%s/%s" % m for m in manquants))
     return ref, out
 
 
@@ -123,9 +136,13 @@ def sha_fichier(chemin):
     return h, os.path.getsize(chemin)
 
 
-def lire_lignes(chemin, separateur):
-    """Génératrice (en_tetes, lignes) ; BOM absorbé à la lecture, signalé par prélecture de l'appelant."""
-    fh = open(chemin, encoding="utf-8-sig", newline="")
+def lire_lignes(chemin, separateur, encodage="utf-8-sig"):
+    """Génératrice (ligne_physique_finale, row) ; BOM absorbé à la lecture, signalé par
+    prélecture de l'appelant. ligne_num est le NOMBRE DE LIGNES PHYSIQUES consommées par
+    csv.reader (les retours à la ligne DANS un champ entre guillemets comptent) — c'est la
+    ligne que nomme un locator de traçabilité ; compter les enregistrements mentait dès
+    qu'un champ portait un saut de ligne (troisième rapport externe Claude du 01/01)."""
+    fh = open(chemin, encoding=encodage, newline="")
     rdr = csv.reader(fh, delimiter=separateur)
     try:
         entetes = next(rdr)
@@ -133,8 +150,8 @@ def lire_lignes(chemin, separateur):
         fh.close()
         return None, []
     def suite():
-        for num, row in enumerate(rdr, start=2):
-            yield num, row
+        for row in rdr:
+            yield rdr.line_num, row
         fh.close()
     return entetes, suite()
 
@@ -167,7 +184,10 @@ def extraire(ref, profils, dossier, id_projet):
         avertissements.append("BOM détecté sur %s — surface non mesurée le 31/12, lecture poursuivie en utf-8-sig" % pp["fichier"])
         limitations.append({"check": "bom_detecte", "reason": "octets EF BB BF en tête de %s" % pp["fichier"], "consequence": "lecture poursuivie ; la notice porte la surface sans BOM mesurée ce jour-là"})
     attendus_p = [pp["colonne_cle"]] + list(pp["montants"].keys()) + pp["label_columns"]
-    entetes, lignes = lire_lignes(chemin_p, pp["separateur"])
+    try:
+        entetes, lignes = lire_lignes(chemin_p, pp["separateur"], pp.get("encodage") or "utf-8-sig")
+    except (LookupError, UnicodeDecodeError) as e:
+        raise ValueError("%s : encodage %r déclaré dans la notice, illisible par ce Python (%s)" % (pp["fichier"], pp.get("encodage"), e))
     if entetes is None:
         raise ValueError("%s : fichier vide ou sans en-tête" % pp["fichier"])
     verifier_en_tete(entetes, attendus_p, pp["fichier"])
@@ -205,7 +225,10 @@ def extraire(ref, profils, dossier, id_projet):
     if avec_bom_o:
         avertissements.append("BOM détecté sur %s — lecture poursuivie en utf-8-sig" % po["fichier"])
     attendus_o = [po["colonne_cle"]] + list(po["montants"].keys()) + po["id_ligne_stable"] + po["label_columns"]
-    entetes_o, lignes_o = lire_lignes(chemin_o, po["separateur"])
+    try:
+        entetes_o, lignes_o = lire_lignes(chemin_o, po["separateur"], po.get("encodage") or "utf-8-sig")
+    except (LookupError, UnicodeDecodeError) as e:
+        raise ValueError("%s : encodage %r déclaré dans la notice, illisible par ce Python (%s)" % (po["fichier"], po.get("encodage"), e))
     if entetes_o is None:
         raise ValueError("%s : fichier vide ou sans en-tête" % po["fichier"])
     verifier_en_tete(entetes_o, attendus_o, po["fichier"])
@@ -235,36 +258,41 @@ def extraire(ref, profils, dossier, id_projet):
 
     faits = []
     net_ids = []
-    n = 0
     null_nette = []
     for part in parts:
         net = part["montants"].get("netEcContribution")
         if net is None:
             null_nette.append(part["identifiant_source"])
         faits.append({"id": None, "valeur_net_cents_pour_id_interne": net, "part": part})
-    # ids F* séquentiels façon spécimen canonique
-    for fait in faits:
-        n += 1
-        fait_de_clair = {"id": "F%d" % n}
+    # Identifiants STABLES DANS LA SOURCE (deuxième point du rapport Claude du 01/01) :
+    # « net:organisationID:order » pour les partenaires — préfixe net: déjà déclaré aux
+    # operands_prefix de la notice. Inverser les lignes d'un CSV ne déplace plus aucun fait
+    # ni aucun opérande ; un doublon d'identifiant source devient un refus nommé. La
+    # convention F1, F2… demeure pour les rendus rédigés à la main.
+    vus = set()
+    for indice, fait in enumerate(faits):
         p = fait["part"]
+        ident = "net:" + p["identifiant_source"]
+        if ident in vus:
+            raise ValueError("%s : deux partenaires même identifiant source (%s) — ids stables en collision" % (po["fichier"], p["identifiant_source"]))
+        vus.add(ident)
+        fait_de_clair = {"id": ident}
         fait_de_clair.update({
             "value_cents": fait["valeur_net_cents_pour_id_interne"],
             "libellé": p["libellé"],
             "evidence": {"source_id": "S_ORG", "locator": "%s, ligne %d, colonne netEcContribution (%s)" % (po["fichier"], p["num_ligne"], p["identifiant_source"])},
             "note_extraction": "cellule vide rendue null — jamais zéro inventé" if fait["valeur_net_cents_pour_id_interne"] is None else "lecture directe de la cellule",
         })
-        faits[n - 1] = fait_de_clair
+        faits[indice] = fait_de_clair
         if fait_de_clair["value_cents"] is not None:
             net_ids.append(fait_de_clair["id"])
 
     plafond = montants_project.get("ecMaxContribution")
     cout_total = montants_project.get("totalCost")
-    n += 1
-    fait_plafond_id = "F%d" % n
+    fait_plafond_id = "plafond:ecMaxContribution"
     faits.append({"id": fait_plafond_id, "value_cents": plafond, "libellé": "plafond CORDIS ecMaxContribution",
                   "evidence": {"source_id": "S_PROJ", "locator": "%s, ligne %d, colonne ecMaxContribution" % (pp["fichier"], projet_info.get("ligne_csv"), )}})
-    n += 1
-    fait_cout_id = "F%d" % n
+    fait_cout_id = "cout:totalCost"
     faits.append({"id": fait_cout_id, "value_cents": cout_total, "libellé": "coût total CORDIS totalCost",
                   "evidence": {"source_id": "S_PROJ", "locator": "%s, ligne %d, colonne totalCost" % (pp["fichier"], projet_info.get("ligne_csv"))}})
 
@@ -330,6 +358,14 @@ def extraire(ref, profils, dossier, id_projet):
 
 
 def main(argv):
+    # Prérequis nommé (cinquième point du rapport Claude du 01/01) : hashlib.file_digest est
+    # Python >= 3.11 ; en dessous, refus nommé plutôt qu'AttributeError nue — « standard seul »
+    # ne suffit pas sur une machine un peu ancienne sans cette ligne écrite.
+    if not hasattr(hashlib, "file_digest"):
+        print("[REFUS] hashlib.file_digest absent de ce Python %d.%d — le skill exige Python >= 3.11 ;"
+              " lire le fichier par blocs et documenter l'alternative avant de jouer ici" % sys.version_info[:2],
+              file=sys.stderr)
+        return 2
     opts = []
     budget = None
     i = 0

@@ -231,6 +231,99 @@ else
     fail "B13-refus-montant-negatif" "rc=$rc stderr=$stderr_b13"
 fi
 
+# B14 — notice gouvernante (premier point du rapport Claude du 01/01) : computations_par_defaut
+#       vidé → refus rc 2 nommé ; encodage bidon déclaré → refus rc 2 nommé.
+python3 - "$RACINE/REFERENTIEL.json" "$TMP" <<'PY'
+import json, sys
+ref = json.load(open(sys.argv[1], encoding="utf-8"))
+tmp = sys.argv[2]
+vide = json.loads(json.dumps(ref))
+vide["computations_par_defaut"] = {}
+json.dump(vide, open(tmp + "/notice-videe.json", "w", encoding="utf-8"), ensure_ascii=False)
+bidon = json.loads(json.dumps(ref))
+for profil in bidon["profils_sources"].values():
+    profil["encodage"] = "bidon-8559"
+json.dump(bidon, open(tmp + "/notice-bidon.json", "w", encoding="utf-8"), ensure_ascii=False)
+PY
+mkdir -p "$TMP/fixtures-bidon" && cp "$ICI/fixtures/project.csv" "$ICI/fixtures/organization.csv" "$TMP/fixtures-bidon/"
+stderr_b14a=$(python3 "$SCR/extraire_paquet.py" "$TMP/notice-videe.json" "$TMP/fixtures-bidon" 900000001 2>&1 >/dev/null); rc_a=$?
+stderr_b14b=$(python3 "$SCR/extraire_paquet.py" "$TMP/notice-bidon.json" "$TMP/fixtures-bidon" 900000001 2>&1 >/dev/null); rc_b=$?
+if [ "$rc_a" -eq 2 ] && printf '%s' "$stderr_b14a" | grep -q 'REFUS.*computations_par_defaut' \
+   && [ "$rc_b" -eq 2 ] && printf '%s' "$stderr_b14b" | grep -q 'REFUS.*encodage'; then
+    pass "B14-notice-gouvernante deux refus només rc2"
+else
+    fail "B14-notice-gouvernante" "videe rc=$rc_a stderr=$stderr_b14a / bidon rc=$rc_b stderr=$stderr_b14b"
+fi
+
+# B15 — identifiants stables dans la source (deuxième point) : partenaires inversés dans le
+#       CSV → mêmes ids de faits, AUCUN montant faux « différent » au comparateur.
+python3 - "$ICI/fixtures/organization.csv" "$TMP/inverse" <<'PY'
+import os, sys
+src, dossier = sys.argv[1], sys.argv[2]
+os.makedirs(dossier, exist_ok=True)
+lignes = [l for l in open(src, encoding="utf-8").read().splitlines() if l]
+with open(os.path.join(dossier, "organization.csv"), "w", encoding="utf-8") as f:
+    f.write(lignes[0] + "\n" + lignes[2] + "\n" + lignes[1] + "\n")
+PY
+cp "$ICI/fixtures/project.csv" "$TMP/inverse/"
+python3 "$SCR/extraire_paquet.py" "$RACINE/REFERENTIEL.json" "$TMP/inverse" 900000001 > "$TMP/paquet-inverse.json" 2>/dev/null; rc_i=$?
+stabilite=$(python3 - "$TMP/paquet.json" "$TMP/paquet-inverse.json" <<'PY'
+import json, sys
+ids_a = sorted(f["id"] for f in json.load(open(sys.argv[1], encoding="utf-8"))["established_facts"])
+ids_b = sorted(f["id"] for f in json.load(open(sys.argv[2], encoding="utf-8"))["established_facts"])
+print("ok" if ids_a == ids_b else "IDS DEPLACEES %s vs %s" % (ids_a, ids_b))
+PY
+)
+python3 "$SCR/comparer_sorties_json.py" "$TMP/paquet.json" "$TMP/paquet-inverse.json" "$RACINE/REFERENTIEL.json" \
+    > "$TMP/cmp-inverse.out" 2>&1
+faux_montants=$(grep -c 'value_cents' "$TMP/cmp-inverse.out")
+if [ "$rc_i" -eq 0 ] && [ "$stabilite" = "ok" ] && [ "$faux_montants" -eq 0 ]; then
+    pass "B15-identifiants-stables inversion sans faux montants"
+else
+    fail "B15-identifiants-stables" "rc=$rc_i stabilite=$stabilite faux_montants=$faux_montants"
+fi
+
+# B16 — lignes physiques réelles (troisième point) : titre sur trois lignes entre guillemets ;
+#       le locator du plafond doit nommer la ligne PHYSIQUE de fin d'enregistrement (5), pas
+#       le rang d'enregistrement (3).
+mkdir -p "$TMP/multiligne" && cp "$ICI/fixtures/organization.csv" "$TMP/multiligne/"
+printf 'id;acronym;title;frameworkProgramme;ecMaxContribution;totalCost\n888888888;DUMMY;Projet factice anterior;H2020;1000;2000\n900000001;TE-PUBLIC;"Ligne un\nde titre\nligne trois";H2020;1000000,50;1500000,25\n' \
+    > "$TMP/multiligne/project.csv"
+python3 "$SCR/extraire_paquet.py" "$RACINE/REFERENTIEL.json" "$TMP/multiligne" 900000001 > "$TMP/paquet-multiligne.json" 2>/dev/null; rc_m=$?
+ligne_b16=$(python3 - "$TMP/paquet-multiligne.json" <<'PY'
+import json, re, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+for f in d["established_facts"]:
+    if f["id"] == "plafond:ecMaxContribution":
+        m = re.search(r"ligne (\d+)", f.get("evidence", {}).get("locator", ""))
+        print(m.group(1) if m else "?")
+        break
+PY
+)
+if [ "$rc_m" -eq 0 ] && [ "$ligne_b16" = "5" ]; then
+    pass "B16-lignes-physiques locator ligne $ligne_b16 (enregistrement 3-5)"
+else
+    fail "B16-lignes-physiques" "rc=$rc_m locator=$ligne_b16 attendu=5"
+fi
+
+# B17 — prérequis Python nommé (cinquième point) : hashlib.file_digest absent → refus rc 2.
+cat > "$TMP/hache-garde.py" <<'PYEOF'
+import hashlib, importlib.util, sys
+spec = importlib.util.spec_from_file_location("extraire", sys.argv[1])
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+del hashlib.file_digest
+rc = mod.main([sys.argv[2], sys.argv[3], sys.argv[4]])
+print("rc garde =", rc)
+sys.exit(0 if rc == 2 else 1)
+PYEOF
+stderr_b17=$(python3 "$TMP/hache-garde.py" "$SCR/extraire_paquet.py" "$RACINE/REFERENTIEL.json" "$ICI/fixtures" 900000001 2>&1); rc_17=$?
+if [ "$rc_17" -eq 0 ] && printf '%s' "$stderr_b17" | grep -q 'REFUS.*file_digest'; then
+    pass "B17-garde-python-311 refus nommé"
+else
+    fail "B17-garde-python-311" "rc=$rc_17 sortie=$stderr_b17"
+fi
+
 echo "---"
 if [ "$N_ECHECS" -eq 0 ]; then
     echo "BILAN : tous les bancs publics passent."

@@ -2,7 +2,7 @@
 
 **Licence :** CC BY 4.0 (hors libellés et schémas tiers cités)  
 **Auteur :** COMPAGNON pour Fabrice, basé sur les travaux communautaires Transparence Europe  
-**Version :** 1.7.2 — 1 janvier 2027
+**Version :** 1.7.3 — 1 janvier 2027
 
 ---
 
@@ -88,6 +88,8 @@ Pour workflows batch scriptés : charger SKILL.md comme system prompt et passer 
 
 Détails complets dans `SKILL.md`.
 
+Prérequis des scripts optionnels : Python 3.11 ou plus (hashlib.file_digest) ; en dessous, l'extracteur refuse en le nommant. Les identifiants des faits établis que pose l'extracteur sont stables dans la source (net:organisationID:order pour les partenaires) — inverser les lignes d'un CSV ne déplace aucun fait ni aucun opérande.
+
 ---
 
 ## Exemples concrets d'utilisation
@@ -121,6 +123,8 @@ Suggestions, corrections et extensions sont bienvenues via issues ou pull reques
 ## Historique des versions
 
 > Règle de version : toute poussée du dépôt porte le bump de la ligne Version dans SKILL.md ET dans README.md. Une version déclarée qui ne suit pas son commit induit le lecteur froid en erreur : il croit jouer une autre version.
+
+- **1.7.3 — 1 janvier 2027** : cinq points du troisième rapport externe (Claude), chacun reproduit au disque avant d'être traité. (1) La notice promettait plus que les scripts ne font : computations_par_defaut vidé et encodage bidon déclaré passaient sans broncher — ces deux champs sont désormais gouvernants : la notice doit porter les calculs que l'extracteur émet et l'encodage déclaré est celui avec lequel le fichier est lu ; vidés ou dévoyés, refus rc 2 nommé. (2) Les identifiants des faits établis dépendaient de l'ordre des lignes : deux partenaires inversés faisaient rendre au comparateur des montants « différents » qui ne l'étaient pas — les faits partenaires portent maintenant des identifiants stables dans la source, net:organisationID:order (le préfixe que la notice déclare déjà aux opérandes), les montants projet plafond:/cout:, un doublon devient refus nommé ; la convention F1, F2… demeure pour les rendus rédigés à la main. (3) Les numéros de ligne comptaient des enregistrements, pas des lignes physiques : les localizers nomment désormais la ligne physique réelle (les sauts de ligne dans un champ entre guillemets comptent). (4) L'écart plafond–somme : objection argumentée contre la décision du 31/12 (soustraire deux chiffres sourcés ne demande pas d'oracle) — consignée des deux côtés dans le champ regime_emission de la notice ; la décision tient en attendant le mot du mainteneur. (5) Prérequis Python 3.11 écrit : hashlib.file_digest documenté au README et au SKILL, refus nommé en dessous. Quatre bancs publics neufs (B14 à B17) ; dix-sept passent. Minerai réel rejoué après correction : sommes et ratios UPWAVE et MY-FI inchangés au centime, vérificateur rc 0 × 2, identifiants stables aux identifiants CORDIS réels.
 
 - **1.7.2 — 1 janvier 2027** : réserve restante du second passe copilote GitHub sur la v1.7.1 (les trois griefs précédents y étaient confirmés corrigés) : les règles de forme de l'extracteur toléraient un signe moins en tête que ni le référentiel ni aucune mesure ne supportent — reproduit avec -1.00 accepté comme -100 centimes. Mesuré avant de trancher : zéro valeur négative sur 393 353 cellules non vides des quatre colonnes de montants des deux pulls canoniques (commande de comptage consignée dans la référence). Décision sous mandat : le script se resserre sur la surface mesurée — regex sans signe optionnel ; un négatif désormais refusé en rc 2 nommé ; si un futur pull en apporte, la notice s'étendra AVEC sa propre mesure datée (c'est sa gouvernance : convention entrée avec commande, jamais par défaut). Référence : champ regles.monnaie.signes consignant la mesure et le régime. Banc public neuf B13 gardant le cas ; treize passent. Minerai réel rejoué après correction : sommes et ratios UPWAVE et MY-FI identiques au centime, vérificateur rc 0 × 2.
 
