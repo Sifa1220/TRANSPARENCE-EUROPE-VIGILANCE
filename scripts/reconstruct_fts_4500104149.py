@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Reconstruction déterministe de l'écart 0,49 EUR — spécimen FTS2025-4500104149_00010.
+
+Python 3 (bibliothèque standard seule).
+Usage : python3 reconstruct_fts_4500104149.py <chemin-du-csv>.
+Entrée attendue : 2025_FTS_dataset_en.csv, sha256 744489b8…ec20, 81 781 874 octets.
+Résultat attendu : écart_total_contracte 0.49 EUR + offsets cités dans PROCEDURE-MARCHE-ARRIERE.md.
+"""
+import sys, os, csv, hashlib
+from decimal import Decimal
+
+CSV = sys.argv[1] if len(sys.argv) > 1 else "2025_FTS_dataset_en.csv"
+
+if not os.path.exists(CSV):
+    sys.exit("ERREUR: fichier introuvable : %s" % CSV)
+data = open(CSV, "rb").read()
+if len(data) != 81781874:
+    sys.exit("ERREUR: taille attendue 81781874 octets, obtenu %d pour %s" % (len(data), CSV))
+if hashlib.sha256(data).hexdigest() != "744489b877f16d218a57cfded3b5e0e994d4c2d16ceb6a0b5f5112abaf56ec20":
+    sys.exit("ERREUR: sha256 inattendu pour %s" % CSV)
+key = b"4500104149.00010,"
+s = data.index(key)
+line_start = data.rfind(b"\n", 0, s) + 1
+line_end = data.find(b"\n", line_start)
+raw = data[line_start:line_end].decode()
+row = next(csv.reader([raw]))
+hdr = next(csv.reader([open(CSV).readline().rstrip("\n")]))
+print("csv_taille_octets", len(data))
+print("csv_sha256", hashlib.sha256(data).hexdigest())
+print("ligne_offset_debut", line_start, "| ligne_octets", line_end - line_start)
+cur = -1
+for i in (18, 22, 23, 24):
+    cur = raw.find(row[i], cur + 1)
+    print("champ[%d]" % i, "=", hdr[i], "->", row[i], "offset_ligne=", cur)
+a = Decimal(row[18].replace(",", "")); b = Decimal(row[22].replace(",", ""))
+print("contracte(col19)", a, "| total_A+B(col23)", b, "| consume(col24)", row[23])
+print("ecart_total_contracte", b - a, "EUR")
+# octet nomme : les chiffres « .51 » du champ contracte
+pos = raw.index('"252,001.51"')
+off = line_start + pos
+print("premier_champ_25200151_offset_absolu", off)
+frac_off = off + raw[pos:].index(".51") + 1
+print("octets_fraction .51 offset_absolu", frac_off, "-> hex", data[frac_off:frac_off+3].hex(), repr(chr(data[frac_off])))
+posb = raw.index('"252,002.00"')
+offb = line_start + posb
+print("champ_plafond_252002_offset_absolu", offb, "-> contenu", data[offb:offb+12])

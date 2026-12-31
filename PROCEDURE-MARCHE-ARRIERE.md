@@ -25,7 +25,7 @@ la plus dure à poser), puis vérifier les pas 4 à 1 dans l'ordre montant. Le s
 ainsi.
 
 ## Spécimen joué le 30/12/2026 — dossier FTS2025-4500104149_00010, écart de 0,49 EUR
-Chiffre retenu : un écart de 0,49 EUR relevé sur ce dossier par une source tierce distincte de l'auteur de la chaîne vérifiée (anomalie non expliquée, confiance élevée selon cette source). Condition du test
+Chiffre retenu : un écart de 0,49 EUR relevé sur ce dossier par une source tierce distincte de l'auteur de la chaîne vérifiée (anomalie non expliquée, confiance élevée selon cette source). Accès à cette source : elle n'est pas reprise ici par nom — seule sa reproduction arithmétique est testée ; ses pièces figurent uniquement dans les archives conservées hors dépôt par l'auteur, et tant qu'elle n'est pas référencée publiquement, le chiffre de départ reste une donnée rapportée dont SEULE la différence arithmétique est établie par cette annexe. Condition du test
 remplie par construction : le chiffre ne vient pas de l'auteur de la chaîne vérifiée. La qualification
 portée par cette source tierce n'est ni jugée ni reprise ici — seule sa reproduction arithmétique est testée
 (mode contre-expertise du SKILL.md : pièces du tiers non rouvertes = verdict au mieux C). Périmètre :
@@ -33,14 +33,14 @@ la ligne de l'export portant cette clé, telle que ciblée par le script.
 
 Pas 1-2 joués d'abord en tête : le chiffre retenu est l'écart 0,49 EUR tel que rapporté ; son corps
 est la ligne du dossier correspondante dans l'export officiel. Pas 5 ensuite (l'ancre), puis
-vérification montante, par un script déterministe de reconstruction (aucun réseau, Decimal strict ;
-relancé : mêmes sorties) :
+vérification montante, par le script déterministe de reconstruction publié dans ce dépôt — `scripts/reconstruct_fts_4500104149.py` (Python 3, bibliothèque standard seule, aucun réseau, Decimal strict ; relancé : mêmes sorties ; sha256 du script consigné plus bas après gel) :
 
 - Minerai : export officiel public `2025_FTS_dataset_en.csv` — taille 81 781 874 octets,
   sha256 744489b877f16d218a57cfded3b5e0e994d4c2d16ceb6a0b5f5112abaf56ec20 (revérifié à chaque
   relance). Téléchargement : le millésime 2025 se télécharge depuis la page officielle du FTS citée à l'étape 0 du SKILL.md. Correspondance de clés : la clé CSV brute « 4500104149.00010, » désigne le même dossier
   que la référence publique FTS2025-4500104149_00010 (numéro de projet . numéro de partie).
-- Ligne cible : offset absolu début 22 791 694, longueur 913 octets. Le bénéficiaire de la ligne est
+- Script publié : `scripts/reconstruct_fts_4500104149.py`, sha256 da91ea7ee689a96ed818938ceef09bcf6217dd686116ce72d13104d3108c0cdd ; commande d'exécution : `python3 scripts/reconstruct_fts_4500104149.py <chemin-du-csv>` ; résultat attendu : écart 0,49 EUR et offsets cités ci-dessous ; garde intégrée : le script refuse tout fichier dont le sha256 diffère de 744489b877f16d218a57cfded3b5e0e994d4c2d16ceb6a0b5f5112abaf56ec20.
+- Ligne cible : offset absolu début 22 791 694, longueur 913 octets de DONNÉES seules — le caractère LF de fin de ligne suit immédiatement ces 913 octets (mesuré le 31/12/2026 : premier octet suivant = LF, donc ligne complète avec terminateur = 914 octets ; toute reproduction compte les données sans le terminateur, sauf indication contraire). Le bénéficiaire de la ligne est
   identifié par la clé CSV et son offset ; son nom (champ public du jeu de données) n'est pas reproduit
   ici — citation minimale : seuls les champs qui servent la chaîne sont cités, y compris dans cette
   documentation.

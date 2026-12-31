@@ -50,6 +50,8 @@ DOSSIER : {reference} — {acronyme}
 7. MODÉRATION : {état} | constaté {AAAA-MM-JJ} par {commande}   ← si dépôt
 ```
 
+Chaque maillon rempli porte son quadruple QUI + QUAND + COMMANDE + PREUVE ; le gabarit ci-dessus en nomme les champs saillants ({rôle ou pseudonyme} = QUI, {AAAA-MM-JJ HH:MM} = QUAND, {commande}/{script} = COMMANDE, sha256/{hash}, {chemin cache anonymisé} ou {URL API} = PREUVE) — un trou se nomme (« Non disponible », « pas de dépôt »), il ne se tait pas ; la règle de remplissage complet reste celle énoncée plus haut (ligne des Règles de la fiche).
+
 ## Spécimen joué le 30/12/2026 (preuve vivante de la fiche)
 - Minerai FTS 2025 : export officiel public `2025_FTS_dataset_en.csv`, 81 781 874 octets,
   sha256 744489b877f16d218a57cfded3b5e0e994d4c2d16ceb6a0b5f5112abaf56ec20, téléchargé le 29/12/2026
