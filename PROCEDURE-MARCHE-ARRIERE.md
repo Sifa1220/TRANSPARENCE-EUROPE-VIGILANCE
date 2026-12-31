@@ -13,11 +13,20 @@ citée (étape 0).
 1. Partir du chiffre publié (phrase du corps déposé ou de l'avis analysé, avec son [n] de source).
 2. Localiser le CORPS : nombre de caractères réellement relu, phrase retrouvée au grep -F.
 3. Identifier la SOMME qui produit ce chiffre : script nommé + convention de séparateurs inspectée
-   puis citée PAR fichier.
+   puis citée PAR fichier. Le minerai désigné par la mission ou déclaré par le corps est vérifié
+   contenir la clé AVANT toute réancrage (grep -c <clé> <export>) ; s'il ne la contient pas, le
+   corps repose en réalité sur un autre export — le nommer, vérifier son empreinte, réancrer
+   dessus (cas mesuré le 31/12/2026 : corps 876190 énoncé sur FTS 2025, reposant en réalité sur
+   CORDIS H2020/ECSEL — grep -c 876190 dans le FTS = 0).
 4. Retracer les LIGNES qui composent la somme : offsets des champs dans la ligne source.
 5. Nommer la BORNE BASSE : pour un export CSV/JSON, offset absolu des chiffres du centime dans le
    fichier minerai, contenu relu en hex ; pour une source web/PDF, référence primaire complète
-   consultée.
+   consultée. Quand la chaîne porte une SOMME sur N lignes, la borne basse est un ENSEMBLE :
+   nommer la plage de offsets du premier au dernier champ retenu PLUS une ancre représentative
+   relue octet par octet — jamais un offset unique prétendant porter la somme. Tous les offsets
+   SE MESURENT EN OCTETS avec un outil binaire-safe (dd skip=<N> count=<n> | od -c,
+   tail -c, head -c, grep -b) : tout comptage en caractères décale la borne sur les lignes
+   accentuées (décalage mesuré d'un octet, ligne OY EVERON AB du dossier 876190, 31/12/2026).
 6. Conclure : la reconstruction retombe sur le chiffre publié (chaîne tenue) ou non (trou nommé).
 
 Ordre de jeu recommandé quand la borne basse est un offset : commencer par le pas 5 (c'est l'ancre —
@@ -72,5 +81,9 @@ supposée faute administrative. Ce qu'en a conclu la source tierce relève de so
   fichier minerai ; tant qu'elle manque, le maillon des sommes reste une affirmation, pas une preuve.
 - Un fichier officiel peut porter la convention INVERSE du voisin (FTS vs CORDIS) : la convention
   s'inspecte et se nomme PAR fichier, jamais héritée « du domaine ».
+- Deux fichiers du MÊME export peuvent s'opposer : project.csv CORDIS H2020 à virgule décimale,
+  organization.csv du même export au point décimal (mesuré le 31/12/2026, dossier 876190). La
+  convention déclarée par un déposant se croise avec la convention mesurée par fichier ; une
+  divergence nomme un trou de traçabilité même quand la chaîne arithmétique tient.
 - Le test marche aussi sur un chiffre produit par un tiers — c'est là qu'il est utile : il sépare ce
   qui se reproduit ou non (les chiffres) de ce qui se juge ailleurs (les qualifications).

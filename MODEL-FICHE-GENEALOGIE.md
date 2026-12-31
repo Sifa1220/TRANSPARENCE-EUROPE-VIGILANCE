@@ -14,8 +14,9 @@ tout refaire depuis la fiche sans l'auteur.
 2. INSTANTANÉ — copie mise en cache localement : chemin, taille en octets, sha256, date mtime.
 3. FILTRE — sélection des lignes du dossier : commande nommée, pattern, nombre de lignes retenues.
 4. SOMMES — recalcul ligne à ligne : script nommé, convention de séparateurs inspectée puis écrite
-   PAR fichier (ex. CORDIS = point-virgule + virgule décimale ; FTS = virgule de milliers + point
-   décimal), résultat au centime en arithmétique décimale exacte (jamais de flottant binaire nu pour
+   PAR fichier (ex. project.csv CORDIS H2020 = point-virgule + virgule décimale ; organization.csv du
+   MÊME export = point décimal ; FTS 2025 = virgules de milliers + point décimal — mesuré le
+   31/12/2026 : la convention s'inspecte, jamais ne se présume), résultat au centime en arithmétique décimale exacte (jamais de flottant binaire nu pour
    le centime). Comparaison canonique : valeur annoncée vs valeur recalculée depuis les lignes de la
    même source.
 5. CORPS — rédaction du livrable : nombre de caractères réellement relu, verdict gradué A-E,
@@ -37,6 +38,14 @@ tout refaire depuis la fiche sans l'auteur.
   chiffre du corps publié et remonter maillon par maillon jusqu'à la borne basse de sa chaîne.
 - Si un maillon casse, la chaîne a un trou : on nomme le trou, on ne « répare » pas en régénérant du
   texte.
+- Maillon 1 BLOQUANT : tout chiffre qui repose sur un export brut exige au maillon 1 son quadruple
+  complet (nom exact, taille en octets, sha256, date+heure de téléchargement). Un maillon 1
+  incomplètement rempli fait démarrer la généalogie sur un trou : le nommer tel quel plutôt que le
+  combler a posteriori par une reconstruction.
+- Cache = minerai : quand le fichier téléchargé EST la copie conservée localement (aucun second
+  objet), les maillons 1 et 2 désignent le même fichier — l'écrire (« cache = minerai, pas de copie
+  d'instantané distincte »), partager taille et sha256 entre les deux lignes, garder l'heure de
+  téléchargement au maillon 1 et le mtime en info secondaire au maillon 2.
 
 ## Gabarit minimal (copier sous ce titre par dossier)
 ```
