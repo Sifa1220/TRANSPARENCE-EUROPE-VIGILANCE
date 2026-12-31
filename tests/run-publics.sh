@@ -231,8 +231,10 @@ else
     fail "B13-refus-montant-negatif" "rc=$rc stderr=$stderr_b13"
 fi
 
-# B14 — notice gouvernante (premier point du rapport Claude du 01/01) : computations_par_defaut
-#       vidé → refus rc 2 nommé ; encodage bidon déclaré → refus rc 2 nommé.
+# B14 — notice gouvernante (premier point du rapport Claude du 01/01, garde affinée par son
+#       second contrôle) : computations_par_defaut vidé → refus rc 2 nommé ; encodage bidon →
+#       refus rc 2 nommé ; la différence RETIRÉE → acceptée (rc 0, plus exigée que l'émission) ;
+#       différence déclarée SANS regime_emission → refus rc 2 nommé.
 python3 - "$RACINE/REFERENTIEL.json" "$TMP" <<'PY'
 import json, sys
 ref = json.load(open(sys.argv[1], encoding="utf-8"))
@@ -244,15 +246,28 @@ bidon = json.loads(json.dumps(ref))
 for profil in bidon["profils_sources"].values():
     profil["encodage"] = "bidon-8559"
 json.dump(bidon, open(tmp + "/notice-bidon.json", "w", encoding="utf-8"), ensure_ascii=False)
+sans_diff = json.loads(json.dumps(ref))
+sans_diff["computations_par_defaut"]["cordis_h2020"] = [
+    e for e in sans_diff["computations_par_defaut"]["cordis_h2020"] if e.get("operation") != "difference"]
+json.dump(sans_diff, open(tmp + "/notice-sans-difference.json", "w", encoding="utf-8"), ensure_ascii=False)
+muette = json.loads(json.dumps(ref))
+for e in muette["computations_par_defaut"]["cordis_h2020"]:
+    if e.get("operation") == "difference":
+        e.pop("regime_emission", None)
+json.dump(muette, open(tmp + "/notice-difference-muette.json", "w", encoding="utf-8"), ensure_ascii=False)
 PY
 mkdir -p "$TMP/fixtures-bidon" && cp "$ICI/fixtures/project.csv" "$ICI/fixtures/organization.csv" "$TMP/fixtures-bidon/"
 stderr_b14a=$(python3 "$SCR/extraire_paquet.py" "$TMP/notice-videe.json" "$TMP/fixtures-bidon" 900000001 2>&1 >/dev/null); rc_a=$?
 stderr_b14b=$(python3 "$SCR/extraire_paquet.py" "$TMP/notice-bidon.json" "$TMP/fixtures-bidon" 900000001 2>&1 >/dev/null); rc_b=$?
+python3 "$SCR/extraire_paquet.py" "$TMP/notice-sans-difference.json" "$TMP/fixtures-bidon" 900000001 >/dev/null 2>&1; rc_c=$?
+stderr_b14d=$(python3 "$SCR/extraire_paquet.py" "$TMP/notice-difference-muette.json" "$TMP/fixtures-bidon" 900000001 2>&1 >/dev/null); rc_d=$?
 if [ "$rc_a" -eq 2 ] && printf '%s' "$stderr_b14a" | grep -q 'REFUS.*computations_par_defaut' \
-   && [ "$rc_b" -eq 2 ] && printf '%s' "$stderr_b14b" | grep -q 'REFUS.*encodage'; then
-    pass "B14-notice-gouvernante deux refus només rc2"
+   && [ "$rc_b" -eq 2 ] && printf '%s' "$stderr_b14b" | grep -q 'REFUS.*encodage' \
+   && [ "$rc_c" -eq 0 ] \
+   && [ "$rc_d" -eq 2 ] && printf '%s' "$stderr_b14d" | grep -q 'REFUS.*regime_emission'; then
+    pass "B14-notice-gouvernante quatre cas : videe refusee, bidon refuse, difference retiree acceptee, difference muette refusee"
 else
-    fail "B14-notice-gouvernante" "videe rc=$rc_a stderr=$stderr_b14a / bidon rc=$rc_b stderr=$stderr_b14b"
+    fail "B14-notice-gouvernante" "videe rc=$rc_a / bidon rc=$rc_b / sans-diff rc=$rc_c (attendu 0) / muette rc=$rc_d stderr=$stderr_b14d"
 fi
 
 # B15 — identifiants stables dans la source (deuxième point) : partenaires inversés dans le
@@ -283,27 +298,38 @@ else
     fail "B15-identifiants-stables" "rc=$rc_i stabilite=$stabilite faux_montants=$faux_montants"
 fi
 
-# B16 — lignes physiques réelles (troisième point) : titre sur trois lignes entre guillemets ;
-#       le locator du plafond doit nommer la ligne PHYSIQUE de fin d'enregistrement (5), pas
-#       le rang d'enregistrement (3).
-mkdir -p "$TMP/multiligne" && cp "$ICI/fixtures/organization.csv" "$TMP/multiligne/"
+# B16 — lignes physiques réelles aux DEUX bornes (second contrôle Claude du 01/01 : la borne
+#       seule donnait la dernière ligne là où le montant peut porter la première). Trois cas :
+#       enregistrement étalé précédé d'un factice (lignes 3 à 5) ; géométrie exacte de l'essai
+#       de Claude (projet cherché EN PREMIER, s'étalant des lignes 2 à 4) ; régression une
+#       seule ligne (« ligne N » conservé).
+mkdir -p "$TMP/multiligne" "$TMP/bornes" && cp "$ICI/fixtures/organization.csv" "$TMP/multiligne/" && cp "$ICI/fixtures/organization.csv" "$TMP/bornes/"
 printf 'id;acronym;title;frameworkProgramme;ecMaxContribution;totalCost\n888888888;DUMMY;Projet factice anterior;H2020;1000;2000\n900000001;TE-PUBLIC;"Ligne un\nde titre\nligne trois";H2020;1000000,50;1500000,25\n' \
     > "$TMP/multiligne/project.csv"
+printf 'id;acronym;title;frameworkProgramme;ecMaxContribution;totalCost\n900000001;TE-PUBLIC;"Ligne un\nde titre\nligne trois";H2020;1000000,50;1500000,25\n' \
+    > "$TMP/bornes/project.csv"
 python3 "$SCR/extraire_paquet.py" "$RACINE/REFERENTIEL.json" "$TMP/multiligne" 900000001 > "$TMP/paquet-multiligne.json" 2>/dev/null; rc_m=$?
-ligne_b16=$(python3 - "$TMP/paquet-multiligne.json" <<'PY'
+python3 "$SCR/extraire_paquet.py" "$RACINE/REFERENTIEL.json" "$TMP/bornes" 900000001 > "$TMP/paquet-bornes.json" 2>/dev/null; rc_b16b=$?
+bornes=$(python3 - "$TMP/paquet-multiligne.json" "$TMP/paquet-bornes.json" "$TMP/paquet.json" <<'PY'
 import json, re, sys
-d = json.load(open(sys.argv[1], encoding="utf-8"))
-for f in d["established_facts"]:
-    if f["id"] == "plafond:ecMaxContribution":
-        m = re.search(r"ligne (\d+)", f.get("evidence", {}).get("locator", ""))
-        print(m.group(1) if m else "?")
-        break
+def locator_plafond(chemin):
+    d = json.load(open(chemin, encoding="utf-8"))
+    return next(f["evidence"]["locator"] for f in d["established_facts"] if f["id"] == "plafond:ecMaxContribution")
+m1 = re.search(r"lignes (\d+) à (\d+)", locator_plafond(sys.argv[1]))
+m2 = re.search(r"lignes (\d+) à (\d+)", locator_plafond(sys.argv[2]))
+simple = ", ligne 2," in locator_plafond(sys.argv[3])
+etats = []
+etats.append("etalé=%s" % ("%s-%s" % (m1.group(1), m1.group(2)) if m1 else "?"))
+etats.append("bornes=%s" % ("%s-%s" % (m2.group(1), m2.group(2)) if m2 else "?"))
+etats.append("simple=%s" % ("ok" if simple else "CASSÉ : %s" % locator_plafond(sys.argv[3])))
+ko = (not m1 or m1.groups() != ("3", "5")) or (not m2 or m2.groups() != ("2", "4")) or not simple
+print(("KO " if ko else "ok ") + " | ".join(etats))
 PY
 )
-if [ "$rc_m" -eq 0 ] && [ "$ligne_b16" = "5" ]; then
-    pass "B16-lignes-physiques locator ligne $ligne_b16 (enregistrement 3-5)"
+if [ "$rc_m" -eq 0 ] && [ "$rc_b16b" -eq 0 ] && [ "${bornes:0:2}" = "ok" ]; then
+    pass "B16-lignes-aux-deux-bornes $bornes"
 else
-    fail "B16-lignes-physiques" "rc=$rc_m locator=$ligne_b16 attendu=5"
+    fail "B16-lignes-aux-deux-bornes" "rc=$rc_m/$rc_b16b $bornes"
 fi
 
 # B17 — prérequis Python nommé (cinquième point) : hashlib.file_digest absent → refus rc 2.

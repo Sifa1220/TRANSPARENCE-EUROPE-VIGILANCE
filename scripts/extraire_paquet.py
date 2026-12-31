@@ -114,19 +114,24 @@ def lire_notice(chemin_notice):
             "pin_sha": (p.get("pin_canonique") or {}).get("sha256"),
             "montants": pour_col,
         }
-    # Garde de portance (premier point du rapport Claude du 01/01) : computations_par_defaut
-    # doit porter les calculs que l'extracteur émet — soit ces champs sont lus et gouvernants,
-    # soit ils se retirent. Vidés ou dévoyés, l'extracteur refuse en rc 2 nommé plutôt que de
-    # laisser la notice promettre plus que le script ne fait en silence.
-    attendus_comp = [("somme_nettes", "somme"), ("ecart_plafond_nettes", "difference"), ("ratio_plafond_cout_total", "ratio")]
+    # Garde de portance (premier point du rapport Claude du 01/01, affinée par son second
+    # contrôle) : EXIGÉS les calculs que l'extracteur émet (somme, ratio) ; un calcul déclaré
+    # SANS émission (la différence, sous sa décision du 31/12) n'est plus exigé à la déclaration
+    # mais doit porter son régime nommé — soit il s'émet, soit regime_emission l'explique.
+    emis = [("somme_nettes", "somme"), ("ratio_plafond_cout_total", "ratio")]
     decl = (ref.get("computations_par_defaut") or {}).get("cordis_h2020")
     if not isinstance(decl, list):
         raise ValueError("notice : computations_par_defaut.cordis_h2020 absent ou non-liste — les calculs émis par l'extracteur (somme, ratio) y sont déclarés ou rien")
     pairs = {(e.get("cle"), e.get("operation")) for e in decl if isinstance(e, dict)}
-    manquants = [c for c in attendus_comp if c not in pairs]
+    manquants = [c for c in emis if c not in pairs]
     if manquants:
         raise ValueError("notice : computations_par_defaut ne porte plus %s — calcul(s) émis sans déclaration, refus nommé (rapport Claude 01/01/2027)"
                          % ", ".join("%s/%s" % m for m in manquants))
+    for e in decl:
+        if isinstance(e, dict) and e.get("operation") not in ("somme", "ratio"):
+            if not str(e.get("regime_emission") or "").strip():
+                raise ValueError("notice : %s/%s déclaré sans émission et sans regime_emission nommé — soit il s'émet, soit son régime est écrit (second contrôle Claude 01/01/2027)"
+                                 % (e.get("cle"), e.get("operation")))
     return ref, out
 
 
@@ -149,11 +154,23 @@ def lire_lignes(chemin, separateur, encodage="utf-8-sig"):
     except StopIteration:
         fh.close()
         return None, []
+    precedent = rdr.line_num  # fin de (des) ligne(s) d'en-tête
     def suite():
+        nonlocal precedent
         for row in rdr:
-            yield rdr.line_num, row
+            debut = precedent + 1
+            fin = rdr.line_num
+            precedent = fin
+            yield debut, fin, row
         fh.close()
     return entetes, suite()
+
+
+def nomme_lignes(debut, fin):
+    """« ligne N » quand l'enregistrement tient sur une ligne physique ; « lignes A à B »
+    quand il s'étale (second contrôle Claude du 01/01 : la borne seule donnait la dernière
+    ligne là où le montant peut porter la première)."""
+    return "ligne %d" % debut if debut == fin else "lignes %d à %d" % (debut, fin)
 
 
 def verifier_en_tete(entetes, attendus, fichier):
@@ -193,11 +210,11 @@ def extraire(ref, profils, dossier, id_projet):
     verifier_en_tete(entetes, attendus_p, pp["fichier"])
     idx_cle = entetes.index(pp["colonne_cle"])
     trouve = 0
-    for num, row in lignes:
+    for debut, fin, row in lignes:
         if len(row) <= idx_cle or row[idx_cle] != id_projet:
             continue
         trouve += 1
-        projet_info = {"ligne_csv": num}
+        projet_info = {"lignes": (debut, fin)}
         for nom in pp["label_columns"]:
             j = entetes.index(nom)
             projet_info[nom] = row[j] if j < len(row) else ""
@@ -206,7 +223,7 @@ def extraire(ref, profils, dossier, id_projet):
             valeur = row[j] if j < len(row) else ""
             cents, raison = vers_centimes(valeur, formes)
             if raison == "hors des formes admises pour cette colonne" or (raison and raison.startswith("plus de deux")):
-                raise ValueError("%s ligne %d colonne %s : valeur %r refusée (%s)" % (pp["fichier"], num, nom, valeur[:40], raison))
+                raise ValueError("%s %s colonne %s : valeur %r refusée (%s)" % (pp["fichier"], nomme_lignes(debut, fin), nom, valeur[:40], raison))
             montants_project[nom] = cents
     if trouve != 1:
         raise ValueError("%s : %d lignes pour l'id %s (exige exactement 1)" % (pp["fichier"], trouve, id_projet))
@@ -234,10 +251,10 @@ def extraire(ref, profils, dossier, id_projet):
     verifier_en_tete(entetes_o, attendus_o, po["fichier"])
     idx_cle_o = entetes_o.index(po["colonne_cle"])
     parts = []
-    for num, row in lignes_o:
+    for debut, fin, row in lignes_o:
         if len(row) <= idx_cle_o or row[idx_cle_o] != id_projet:
             continue
-        ident = ":".join((row[entetes_o.index(c)] if entetes_o.index(c) < len(row) else "?") for c in po["id_ligne_stable"]) or ("ligne-%d" % num)
+        ident = ":".join((row[entetes_o.index(c)] if entetes_o.index(c) < len(row) else "?") for c in po["id_ligne_stable"]) or ("ligne-%d" % debut)
         libelle = ""
         for nom in po["label_columns"]:
             j = entetes_o.index(nom)
@@ -250,9 +267,9 @@ def extraire(ref, profils, dossier, id_projet):
             valeur = row[j] if j < len(row) else ""
             cents, raison = vers_centimes(valeur, formes)
             if raison and raison not in ("vide",):
-                raise ValueError("%s ligne %d colonne %s : valeur %r refusée (%s)" % (po["fichier"], num, nom, valeur[:40], raison))
+                raise ValueError("%s %s colonne %s : valeur %r refusée (%s)" % (po["fichier"], nomme_lignes(debut, fin), nom, valeur[:40], raison))
             pour_part[nom] = cents
-        parts.append({"num_ligne": num, "identifiant_source": ident, "libellé": libelle, "montants": pour_part})
+        parts.append({"lignes": (debut, fin), "identifiant_source": ident, "libellé": libelle, "montants": pour_part})
     if not parts:
         raise ValueError("%s : aucune ligne pour l'id %s (exige au moins 1 partenaire)" % (po["fichier"], id_projet))
 
@@ -280,7 +297,7 @@ def extraire(ref, profils, dossier, id_projet):
         fait_de_clair.update({
             "value_cents": fait["valeur_net_cents_pour_id_interne"],
             "libellé": p["libellé"],
-            "evidence": {"source_id": "S_ORG", "locator": "%s, ligne %d, colonne netEcContribution (%s)" % (po["fichier"], p["num_ligne"], p["identifiant_source"])},
+            "evidence": {"source_id": "S_ORG", "locator": "%s, %s, colonne netEcContribution (%s)" % (po["fichier"], nomme_lignes(p["lignes"][0], p["lignes"][1]), p["identifiant_source"])},
             "note_extraction": "cellule vide rendue null — jamais zéro inventé" if fait["valeur_net_cents_pour_id_interne"] is None else "lecture directe de la cellule",
         })
         faits[indice] = fait_de_clair
@@ -291,10 +308,10 @@ def extraire(ref, profils, dossier, id_projet):
     cout_total = montants_project.get("totalCost")
     fait_plafond_id = "plafond:ecMaxContribution"
     faits.append({"id": fait_plafond_id, "value_cents": plafond, "libellé": "plafond CORDIS ecMaxContribution",
-                  "evidence": {"source_id": "S_PROJ", "locator": "%s, ligne %d, colonne ecMaxContribution" % (pp["fichier"], projet_info.get("ligne_csv"), )}})
+                  "evidence": {"source_id": "S_PROJ", "locator": "%s, %s, colonne ecMaxContribution" % (pp["fichier"], nomme_lignes(*projet_info["lignes"]), )}})
     fait_cout_id = "cout:totalCost"
     faits.append({"id": fait_cout_id, "value_cents": cout_total, "libellé": "coût total CORDIS totalCost",
-                  "evidence": {"source_id": "S_PROJ", "locator": "%s, ligne %d, colonne totalCost" % (pp["fichier"], projet_info.get("ligne_csv"))}})
+                  "evidence": {"source_id": "S_PROJ", "locator": "%s, %s, colonne totalCost" % (pp["fichier"], nomme_lignes(*projet_info["lignes"]))}})
 
     claims = []
     c_seq = 0
