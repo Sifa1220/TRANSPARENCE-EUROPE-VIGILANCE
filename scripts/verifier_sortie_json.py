@@ -11,7 +11,9 @@ Usage  : python3 verifier_sortie_json.py <fichier.json>
 Sortie : 0 = aucun écart signalé ; 1 = au moins un écart ou défaut ; 2 = erreur d'usage ou de lecture.
 
 Ce que le script vérifie :
-  - structure : established_facts[], claims[] présents et formés ; ids uniques ;
+  - structure : established_facts[] présent et formé ; claims[] formé quand il porte des
+    affirmations — absent ou vide, c'est l'état « zéro parole » déclaré par la notice
+    extracteur (v1.7.11), nommé dans le bilan et non un écart ; ids uniques ;
     label / status / confidence dans leurs valeurs ; evidence des claims non vide — objet
     unique {source_id, locator} ou liste de tels objets, les deux formes étant admises ;
     tout champ *_cents entier ou null (jamais chaîne ni booléen) — le scan global
@@ -142,10 +144,17 @@ def main():
     scanner_cents(doc, "racine")
 
     # --- claims[] -------------------------------------------------------------
+    # État « zéro parole » toléré nommément (v1.7.11) : l'extracteur produit un paquet sans
+    # aucun claim tant qu'aucune oracle n'est citée — sa notice le déclare et c'était un
+    # faux écart systématique quand le vérificateur exigeait une liste non vide. Absent ou
+    # vide devient un état nommé qui passe ; les contrôles durs restent : toute hypothèse
+    # visant un claim inexistant tombe en écart, rien ne passe muet par cette porte.
     claims_ids = set()
     cl = doc.get("claims")
     if not isinstance(cl, list) or not cl:
-        defaut("structure : claims[] absent ou vide.")
+        ok.append("claims[] absent ou vide — état déclaré de la notice extracteur "
+                  "(zéro parole tant qu'aucune oracle n'est citée) ; aucune affirmation à "
+                  "contrôler ici.")
     else:
         for i, c in enumerate(cl):
             where = "claims[%d]" % i

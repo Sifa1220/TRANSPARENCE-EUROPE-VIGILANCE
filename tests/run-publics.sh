@@ -832,6 +832,25 @@ else
     fail "B38-refus-nommes-illisible" "verif rc=$rc_38v / budget rc=$rc_38b stderr=$stderr_b38b"
 fi
 
+# B39 — état zéro-parole (v1.7.11) : claims[] absent ou vide = état NAMED qui passe rc 0
+#       (la notice extracteur déclare zéro parole sans oracle citée), mais la porte reste
+#       dure : hypothèse visant un claim inexistant = écart rc 1 nommé.
+python3 - "$TMP/zero-a.json" "$TMP/zero-b.json" <<'PY'
+import json, sys
+faits = [{"id": "F1", "value_cents": 10, "evidence": {"source_id": "S1", "locator": "ligne 1"}}]
+json.dump({"established_facts": faits}, open(sys.argv[1], "w"))                       # claims absent
+json.dump({"established_facts": faits, "claims": [],
+           "hypotheses": [{"id": "H1", "claim_id": "C9"}]}, open(sys.argv[2], "w"))   # hypothèse orpheline
+PY
+python3 "$SCR/verifier_sortie_json.py" "$TMP/zero-a.json" > "$TMP/verif-b39a.out" 2>&1; rc_39a=$?
+python3 "$SCR/verifier_sortie_json.py" "$TMP/zero-b.json" > "$TMP/verif-b39b.out" 2>&1; rc_39b=$?
+if [ "$rc_39a" -eq 0 ] && grep -q 'zéro parole' "$TMP/verif-b39a.out" \
+   && [ "$rc_39b" -eq 1 ] && grep -q 'claim_id' "$TMP/verif-b39b.out"; then
+    pass "B39-zero-parole absent-passe-nomme + hypothese-orpheline-ecart"
+else
+    fail "B39-zero-parole" "a rc=$rc_39a b rc=$rc_39b a=$(head -2 \"$TMP/verif-b39a.out\") b=$(head -2 \"$TMP/verif-b39b.out\")"
+fi
+
 echo "---"
 if [ "$N_ECHECS" -eq 0 ]; then
     echo "BILAN : tous les bancs publics passent."
