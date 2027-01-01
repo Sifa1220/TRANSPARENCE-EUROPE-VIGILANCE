@@ -119,7 +119,11 @@ def canoniser_aliases(objet, groupes):
         doublon_de = None
         for groupe in groupes:
             if k in groupe and groupe[0] != k:
-                if groupe[0] not in objet:
+                # La forme canonique peut être portée par le dict d'origine OU par out déjà
+                # construit (deux variantes du même groupe sans la canonique présente) — les
+                # deux se traitent pareil : comparer les valeurs, jamais écraser en silence.
+                # Revue GLM-5.4 01/01, point 1.4, reproduit ici en importlib avant correctif.
+                if groupe[0] not in objet and groupe[0] not in out:
                     cible = groupe[0]
                 else:
                     doublon_de = groupe[0]
@@ -128,10 +132,11 @@ def canoniser_aliases(objet, groupes):
         if cible is not None:
             out[cible] = nv
         elif doublon_de is not None:
-            canon_nv = canoniser_aliases(objet[doublon_de], groupes)
+            ref = objet[doublon_de] if doublon_de in objet else out[doublon_de]
+            canon_nv = canoniser_aliases(ref, groupes)
             if dump_stable(nv) == dump_stable(canon_nv):
                 continue  # doublon de représentation : la forme canonique porte déjà ce contenu
-            out[k] = nv
+            out[k] = nv   # valeur différente sous orthographe alias : reste, walk nommera l'écart
         else:
             out[k] = nv
     return out
@@ -268,6 +273,16 @@ def comparer(a_path, b_path, ref_path, mode_force):
             ids = [dump_stable(f.get("id")) for f in (doc.get("established_facts") or [])]
             if len(ids) != len(set(ids)):
                 return refus("document %s : ids d'established_facts dupliqués — jamais d'appariement silencieux" % lettres)
+
+        # Ids de CLAIMS dupliqués refusés au même titre (revue GLM-5.4 01/01, point 1.3) :
+        # mapa_* est une dict-comprehension qui gardait silencieusement le dernier claim
+        # portant un id répété — deux claims CDUP de questions différentes comparaient RAS.
+        # Le vérificateur refuse déjà les ids de faits ; les claims suivent la même règle.
+        for lettres, doc in (("A", doc_a), ("B", doc_b)):
+            cids = [str(c.get("id")) for c in (doc.get("claims") or [])
+                    if isinstance(c, dict) and c.get("id") is not None]
+            if len(cids) != len(set(cids)):
+                return refus("document %s : ids de claims dupliqués — jamais d'appariement silencieux" % lettres)
 
         paires_faits = appairer_semantique(a_cmp, b_cmp, "established_facts", lambda f: ("F", dump_stable(f.get("id"))) if f.get("id") is not None else None, ecarts, "fait établi")
         for i, j in paires_faits:

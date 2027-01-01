@@ -82,10 +82,13 @@ vérification montante, par le script déterministe de reconstruction publié da
   relance). Téléchargement : le millésime 2025 se télécharge depuis la page officielle du FTS citée à l'étape 0 du SKILL.md. Correspondance de clés : la clé CSV brute « 4500104149.00010, » désigne le même dossier
   que la référence publique FTS2025-4500104149_00010 (numéro de projet, point, numéro de partie — forme de la clé telle qu'elle figure dans le CSV).
   - Script publié : `scripts/reconstruct_fts_4500104149.py`, sha256
-  a92e8f56f57aa4ac1ebf89bff534fc13fbf07f8d6040b1a285c85dbb4155aacb (empreintes antérieures
-  4ac4c278…3486 puis b967d8b6…38df62 ; modification du 31/12/2026 : libellé des octets de fraction
-  aligné sur ce qui est imprimé — chiffres « 51 » et guillemet fermant chacun à leur offset — +
-  docstring réécrite, puis REJOUÉ sur le minerai réel — tous les offsets publiés reproduits) ;
+  209e57fe572667542c187f33e7daa97003002e1711bc44be33ec092587b04714 (empreintes antérieures
+  a92e8f56…aacb puis 4ac4c278…3486 et b967d8b6…38df62 ; modifications : libellé des octets de
+  fraction aligné sur ce qui est imprimé le 31/12/2026, puis correctifs F8/D6/D7 de la revue
+  croisée coder+cyber du 01/01 — taille vérifiée AVANT toute lecture, empreinte par blocs,
+  decode utf-8 explicite, ligne finissant à EOF gardée — script REJOUÉ sur le minerai réel aux
+  deux reprises, tous les offsets publiés reproduits ; cette empreinte mise à jour le 01/01
+  après revue GLM-5.4 qui constatait l'ancienne comme périmée) ;
   commande d'exécution : `python3 scripts/reconstruct_fts_4500104149.py <chemin-du-csv>` ; résultat
   attendu : écart 0.49 EUR et offsets cités ci-dessous ; garde intégrée : le script refuse tout
   fichier dont le sha256 diffère de 744489b877f16d218a57cfded3b5e0e994d4c2d16ceb6a0b5f5112abaf56ec20.

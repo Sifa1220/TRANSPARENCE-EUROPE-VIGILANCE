@@ -16,6 +16,11 @@ CSV = sys.argv[1] if len(sys.argv) > 1 else "2025_FTS_dataset_en.csv"
 
 if not os.path.exists(CSV):
     sys.exit("ERREUR: fichier introuvable : %s" % CSV)
+# Garde Python 3.11 nommée (revue GLM-5.4 01/01, point 2) : hashlib.file_digest est le
+# prérequis documenté du skill ; sans elle ce script plantait en AttributeError brut sous
+# 3.10 là où l'extracteur refuse proprement. Message nommé avant tout usage.
+if not hasattr(hashlib, "file_digest"):
+    sys.exit("ERREUR: Python 3.11 ou plus requis (hashlib.file_digest absent) — version courante %s" % __import__("sys").version.split()[0])
 # F8/D6/D7 (revue croisée coder+cyber 01/01) : taille vérifiée AVANT toute lecture (un
 # /dev/zero, un FIFO ou un fichier géant ne charge plus rien en mémoire), puis empreinte
 # PAR BLOCS (file_digest stream), et seulement ensuite le chargement en mémoire — borné

@@ -254,7 +254,9 @@ def extraire(ref, profils, dossier, id_projet):
     if pp["pin_sha"] and sha_p != pp["pin_sha"]:
         limitations.append({"check": "pin_hors_notice", "reason": "%s lu %s, notice pinnée %s — millésime différent du canonique mesuré le 31/12" % (pp["fichier"], sha_p[:16], pp["pin_sha"][:16]),
                             "consequence": "travail autorisé, divergence écrite dans le paquet ; les formes déclarées restent celles du pull mesuré"})
-    avec_bom = open(chemin_p, "rb").read(3) == b"\xef\xbb\xbf"
+    avec_bom = False
+    with open(chemin_p, "rb") as f:
+        avec_bom = f.read(3) == b"\xef\xbb\xbf"  # with : plus de ResourceWarning (revue GLM 1.7 bis)
     if avec_bom:
         avertissements.append("BOM détecté sur %s — surface non mesurée le 31/12, lecture poursuivie en utf-8-sig" % pp["fichier"])
         limitations.append({"check": "bom_detecte", "reason": "octets EF BB BF en tête de %s" % pp["fichier"], "consequence": "lecture poursuivie ; la notice porte la surface sans BOM mesurée ce jour-là"})
@@ -305,7 +307,9 @@ def extraire(ref, profils, dossier, id_projet):
     if po["pin_sha"] and sha_o != po["pin_sha"]:
         limitations.append({"check": "pin_hors_notice", "reason": "%s lu %s, notice pinnée %s" % (po["fichier"], sha_o[:16], po["pin_sha"][:16]),
                             "consequence": "travail autorisé, divergence écrite"})
-    avec_bom_o = open(chemin_o, "rb").read(3) == b"\xef\xbb\xbf"
+    avec_bom_o = False
+    with open(chemin_o, "rb") as f:
+        avec_bom_o = f.read(3) == b"\xef\xbb\xbf"
     if avec_bom_o:
         avertissements.append("BOM détecté sur %s — surface non mesurée le 31/12, lecture poursuivie en utf-8-sig" % po["fichier"])
         limitations.append({"check": "bom_detecte", "reason": "octets EF BB BF en tête de %s" % po["fichier"], "consequence": "lecture poursuivie ; la notice porte la surface sans BOM mesurée ce jour-là"})
@@ -479,7 +483,9 @@ def main(argv):
     i = 0
     while i < len(argv):
         if argv[i] == "--budget-chars":
-            if i + 1 >= len(argv) or not argv[i + 1].isdigit():
+            # isdecimal() et non isdigit() : "²".isdigit() est vrai mais int("²") échoue
+            # (revue GLM-5.4 01/01, point 1.2) — seuls les vrais chiffres passent.
+            if i + 1 >= len(argv) or not argv[i + 1].isdecimal():
                 print("[REFUS] --budget-chars exige un entier", file=sys.stderr)
                 return 2
             budget = int(argv[i + 1])
@@ -496,9 +502,11 @@ def main(argv):
         sha_notice, _ = sha_fichier(notice_chemin)
         paquet, avert = extraire(ref, profils, dossier, id_projet)
         paquet["provenance"]["sha256_notice"] = sha_notice
-    except ValueError as e:
-        # F5 (revue croisée 01/01) : un bug interne levant ValueError se déguisait en refus
-        # de fixture — sous TE_DEBUG_REFUS=1 la trace complète accompagne le refus nommé.
+    except (ValueError, OSError, csv.Error) as e:
+        # Refus nommé élargi (revue GLM-5.4 01/01, point 1.2) : OSError et csv.Error
+        # levés par la lecture des exports passaient en traceback brute là où le dépôt
+        # s'impose « refus nommé rc 2 » partout ailleurs. UnicodeDecodeError hérite déjà
+        # de ValueError ; TE_DEBUG_REFUS=1 ajoute la trace complète sous le refus.
         if os.environ.get("TE_DEBUG_REFUS") == "1":
             import traceback
             print(traceback.format_exc(), file=sys.stderr)

@@ -7,6 +7,13 @@
 # Codes : 0 si tous les bancs passent, 1 sinon. Stdlib Python seule, sub-seconde.
 # DEC-0025 : ajout pur (ne remplace rien) ; vitesse rapide.
 set -u
+# Garde de prérequis (revue GLM-5.4 01/01, point 2) : le skill documente Python 3.11+
+# (hashlib.file_digest). Sous 3.10 les bancs plantaient en traceback ; message nommé ici.
+PYV=$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null || echo "0.0")
+case "$PYV" in
+    3.1[1-9]|[3-9].[0-9]*) : ;;
+    *) echo "PRÉREQUIS : Python 3.11 ou plus requis (courant : $PYV) — hashlib.file_digest absent" >&2; exit 1 ;;
+esac
 ICI="$(cd "$(dirname "$0")" && pwd)"
 RACINE="$(dirname "$ICI")"
 SCR="$RACINE/scripts"
@@ -427,6 +434,14 @@ esac
 
 # B21 — révision de la notice lue et nommée (point 4 du rapport GPT) : la révision effective
 #       du contenu voyage dans la provenance ; deux révisions distinctes se distinguent.
+#       Découplée du littéral (revue GLM-5.4 01/01, point 4/maintenance) : la révision ATTENDUE
+#       est lue dans la notice comparée, pas codée ici — la prochaine édition de la notice ne
+#       casse plus un banc pour une bonne raison.
+rev_attendue=$(python3 - "$RACINE/REFERENTIEL.json" <<'PY'
+import json, sys
+print(json.load(open(sys.argv[1], encoding="utf-8"))["meta"]["revision"])
+PY
+)
 rev_reelle=$(python3 - "$TMP/paquet.json" <<'PY'
 import json, sys
 print(json.load(open(sys.argv[1], encoding="utf-8"))["provenance"].get("revision_notice"))
@@ -444,10 +459,10 @@ import json, sys
 print(json.load(open(sys.argv[1], encoding="utf-8"))["provenance"].get("revision_notice"))
 PY
 )
-if [ "$rc_rev" -eq 0 ] && [ "$rev_reelle" = "1.1.0" ] && [ "$rev_999" = "9.9.9" ]; then
-    pass "B21-revision-de-la-notice lue et nommée ($rev_reelle puis $rev_999)"
+if [ "$rc_rev" -eq 0 ] && [ "$rev_reelle" = "$rev_attendue" ] && [ "$rev_999" = "9.9.9" ]; then
+    pass "B21-revision-de-la-notice lue et nommée ($rev_attendue puis $rev_999, attendu lue dans la notice)"
 else
-    fail "B21-revision-de-la-notice" "rc=$rc_rev reelle=$rev_reelle attendue=1.1.0 / 999=$rev_999 attendu=9.9.9"
+    fail "B21-revision-de-la-notice" "rc=$rc_rev reelle=$rev_reelle attendue(notice)=$rev_attendue / 999=$rev_999 attendu=9.9.9"
 fi
 
 # B22 — références des hypothèses normalisées par la carte d'appariement (point 1 du second
@@ -721,6 +736,100 @@ if [ "$rc_prof_v" -eq 2 ] && [ "$grep_prof_v" -ge 1 ] && [ "$rc_prof_c" -eq 2 ] 
     pass "B33-profondeur-bornee verifier rc2 + comparer rc2 nommes"
 else
     fail "B33-profondeur-bornee" "verif rc=$rc_prof_v ($grep_prof_v) / cmp rc=$rc_prof_c ($grep_prof_c)"
+fi
+
+# --- Lot v1.7.10 : bancs nés de la revue GLM-5.4 sur la tête publique 51bca8f -----------
+
+# B34 — ignore_paths alimenté (GLM point 1.1) : deux extractions du MÊME projet à des
+#       secondes d'écart → rc 0. Avant correctif : faux écart systématique sur
+#       /provenance/date_extraction_utc (le cas d'usage normal du comparateur).
+python3 "$SCR/extraire_paquet.py" "$RACINE/REFERENTIEL.json" "$ICI/fixtures" 900000001 \
+    > "$TMP/paquet-b34a.json" 2>/dev/null; sleep 2
+python3 "$SCR/extraire_paquet.py" "$RACINE/REFERENTIEL.json" "$ICI/fixtures" 900000001 \
+    > "$TMP/paquet-b34b.json" 2>/dev/null
+python3 "$SCR/comparer_sorties_json.py" "$TMP/paquet-b34a.json" "$TMP/paquet-b34b.json" \
+    "$RACINE/REFERENTIEL.json" > "$TMP/cmp-b34.out" 2>&1; rc_34=$?
+ras_34=$(grep -c '^\[RAS\]' "$TMP/cmp-b34.out")
+e34=$(grep -m1 'date_extraction' "$TMP/cmp-b34.out")
+if [ "$rc_34" -eq 0 ] && [ "$ras_34" -ge 1 ]; then
+    pass "B34-deux-extractions-decalees rc0 horodatage ignore par la notice"
+else
+    fail "B34-deux-extractions-decalees" "rc=$rc_34 ras=$ras_34 $e34"
+fi
+
+# B35 — ids de CLAIMS dupliqués refusés (GLM point 1.3) : même contrôle que les faits ;
+#       avant correctif, mapa_* gardait silencieusement le dernier → RAS trompeur.
+python3 - "$TMP/paquet.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+dup = dict(d["claims"][0])          # copie du premier claim porteur d'id
+dup["question visée"] = "Question différente sous le MÊME id."
+d["claims"].append(dup)
+json.dump(d, open(sys.argv[1] + ".cdup", "w", encoding="utf-8"), ensure_ascii=False)
+PY
+python3 "$SCR/comparer_sorties_json.py" "$TMP/paquet.json.cdup" "$TMP/paquet.json.cdup" \
+    > "$TMP/cmp-b35.out" 2>&1; rc_35=$?
+if [ "$rc_35" -eq 2 ] && grep -q 'ids de claims dupliqués' "$TMP/cmp-b35.out"; then
+    pass "B35-claims-dupliques-refuses rc2 nomme"
+else
+    fail "B35-claims-dupliques-refuses" "rc=$rc_35 sortie=$(head -2 "$TMP/cmp-b35.out")"
+fi
+
+# B36 — DEUX variantes d'alias SANS forme canonique (GLM point 1.4, reproduit ici en
+#       importlib avant correctif) : « question_visee » et « question » coexistant sans
+#       « question visée » ne fusionnent plus en silence — valeur différente → écart nommé.
+python3 - "$TMP/paquet.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+c = d["claims"][0]
+c.pop("question visée", None)                    # on retire la canonique
+c["question_visee"] = c.get("question", "variante un")   # variante 1 sous alias
+c["question"] = "Variante deux, contenu reel different."  # variante 2
+json.dump(d, open(sys.argv[1] + ".sanscanonA", "w", encoding="utf-8"), ensure_ascii=False)
+b = json.loads(json.dumps(d))
+b["claims"][0].pop("question_visee", None)       # B ne porte que la seconde variante
+json.dump(b, open(sys.argv[1] + ".sanscanonB", "w", encoding="utf-8"), ensure_ascii=False)
+PY
+python3 "$SCR/comparer_sorties_json.py" "$TMP/paquet.json.sanscanonA" "$TMP/paquet.json.sanscanonB" \
+    "$RACINE/REFERENTIEL.json" > "$TMP/cmp-b36.out" 2>&1; rc_36=$?
+ecarts_36=$(grep -c '^\[ÉCART' "$TMP/cmp-b36.out")
+if [ "$rc_36" -eq 1 ] && [ "$ecarts_36" -ge 1 ]; then
+    pass "B36-variantes-sans-canonique ecart nome ($ecarts_36 écart(s))"
+else
+    fail "B36-variantes-sans-canonique" "rc=$rc_36 ecarts=$ecarts_36 sortie=$(head -3 "$TMP/cmp-b36.out")"
+fi
+
+# B37 — libellé RETIRÉ du voile audit (GLM point 1.6) : le nom du partenaire est un fait
+#       établi ; deux paquets à partenaires différents divergent maintenant EN MODE AUDIT.
+mkdir -p "$TMP/libelle-a" "$TMP/libelle-b"
+cp "$ICI/fixtures/project.csv" "$TMP/libelle-a/" && cp "$ICI/fixtures/project.csv" "$TMP/libelle-b/"
+cp "$ICI/fixtures/organization.csv" "$TMP/libelle-a/"
+sed 's/^900000001;ORG-A;1;Partenaire A;/900000001;ORG-A;1;Autre Organisme;/; s/^900000001;ORG-B;2;Partenaire B;/900000001;ORG-B;2;Deuxieme Partenaire;/' \
+    "$ICI/fixtures/organization.csv" > "$TMP/libelle-b/organization.csv"
+python3 "$SCR/extraire_paquet.py" "$RACINE/REFERENTIEL.json" "$TMP/libelle-a" 900000001 \
+    > "$TMP/paquet-lib-a.json" 2>/dev/null
+python3 "$SCR/extraire_paquet.py" "$RACINE/REFERENTIEL.json" "$TMP/libelle-b" 900000001 \
+    > "$TMP/paquet-lib-b.json" 2>/dev/null
+python3 "$SCR/comparer_sorties_json.py" "$TMP/paquet-lib-a.json" "$TMP/paquet-lib-b.json" \
+    "$RACINE/REFERENTIEL.json" > "$TMP/cmp-b37.out" 2>&1; rc_37=$?
+lib_37=$(grep -c 'libellé' "$TMP/cmp-b37.out")
+if [ "$rc_37" -eq 1 ] && [ "$lib_37" -ge 1 ]; then
+    pass "B37-libelle-non-voile nom du partenaire compare en audit ($lib_37 mention(s))"
+else
+    fail "B37-libelle-non-voile" "rc=$rc_37 libelle=$lib_37 sortie=$(head -3 "$TMP/cmp-b37.out")"
+fi
+
+# B38 — refus nommé sur entrées illisibles (GLM point 1.2) : utf-8 invalide dans le
+#       vérificateur → rc 2 nommé au lieu d'une traceback brute ; et --budget-chars avec
+#       un « ² » → refus nommé (isdigit passait, int échouait).
+printf '{"claims": [{"id": "C1", "\xff\xfe label cassé"}]}\n' > "$TMP/invalide.json"
+python3 "$SCR/verifier_sortie_json.py" "$TMP/invalide.json" > "$TMP/verif-b38.out" 2>&1; rc_38v=$?
+stderr_b38b=$(python3 "$SCR/extraire_paquet.py" "$RACINE/REFERENTIEL.json" "$ICI/fixtures" 900000001 --budget-chars "²" 2>&1 >/dev/null); rc_38b=$?
+if [ "$rc_38v" -eq 2 ] && grep -q 'ECART.*lecture\|ECART.*illisibles' "$TMP/verif-b38.out" \
+   && [ "$rc_38b" -eq 2 ] && printf '%s' "$stderr_b38b" | grep -q 'REFUS.*--budget-chars'; then
+    pass "B38-refus-nommes-illisible utf8 verifier rc2 + budget-chars refuse rc2"
+else
+    fail "B38-refus-nommes-illisible" "verif rc=$rc_38v / budget rc=$rc_38b stderr=$stderr_b38b"
 fi
 
 echo "---"

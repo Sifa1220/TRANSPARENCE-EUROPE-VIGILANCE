@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "meta": {
     "nom": "Referentiel vivant — transparence citoyenne des subventions UE",
-    "revision": "1.1.0",
+    "revision": "1.2.0",
     "mis_a_jour_le": "2027-01-01",
     "date_effet": "2026-12-31",
     "licence": "CC BY 4.0",
@@ -35,9 +35,22 @@
       "guillemet": "\"",
       "casse_champs_preservee": true,
       "colonne_cle": "id",
-      "label_columns": ["acronym", "title", "frameworkProgramme"],
-      "cardinalite_lignes_pour_cle": {"min": 1, "max": 1},
-      "colonnes_a_extraire": ["acronym", "title", "frameworkProgramme", "ecMaxContribution", "totalCost"],
+      "label_columns": [
+        "acronym",
+        "title",
+        "frameworkProgramme"
+      ],
+      "cardinalite_lignes_pour_cle": {
+        "min": 1,
+        "max": 1
+      },
+      "colonnes_a_extraire": [
+        "acronym",
+        "title",
+        "frameworkProgramme",
+        "ecMaxContribution",
+        "totalCost"
+      ],
       "pin_canonique": {
         "sha256": "7b7fbc6686c7c8aafc28f081f9f255d4cb91140392c5a3ab83035a45c6fb208d",
         "taille_octets": 78943451,
@@ -57,11 +70,22 @@
       "guillemet": "\"",
       "casse_champs_preservee": true,
       "colonne_cle": "projectID",
-      "id_ligne_stable": ["organisationID", "order"],
+      "id_ligne_stable": [
+        "organisationID",
+        "order"
+      ],
       "presence_id_ligne_verifiee": "en-tête relu le 2026-12-31 : organisationID et order présents",
-      "label_columns": ["shortName"],
-      "cardinalite_lignes_pour_cle": {"min": 1, "max": null},
-      "colonnes_a_extraire": ["netEcContribution", "totalCost"],
+      "label_columns": [
+        "shortName"
+      ],
+      "cardinalite_lignes_pour_cle": {
+        "min": 1,
+        "max": null
+      },
+      "colonnes_a_extraire": [
+        "netEcContribution",
+        "totalCost"
+      ],
       "profil_peut_etre_vide": "certains pulls portent netEcContribution entièrement vide -> limitation nommée par ligne, jamais zéro inventé",
       "pin_canonique": {
         "sha256": "76fa07e6c37ffec07cfcc8d34a9b7da9175fa84168021e12ba80b075bf15cd67",
@@ -76,7 +100,10 @@
     "cordis_h2020_project": {
       "ecMaxContribution": {
         "type": "money_eur_centimes",
-        "formes_admises": ["entier", "virgule"],
+        "formes_admises": [
+          "entier",
+          "virgule"
+        ],
         "regex_entier": "^\\d+$",
         "regex_virgule": "^\\d+(,\\d+)?$",
         "vide": "null",
@@ -85,7 +112,10 @@
       },
       "totalCost": {
         "type": "money_eur_centimes",
-        "formes_admises": ["entier", "virgule"],
+        "formes_admises": [
+          "entier",
+          "virgule"
+        ],
         "regex_entier": "^\\d+$",
         "regex_virgule": "^\\d+(,\\d+)?$",
         "vide": "null",
@@ -96,7 +126,10 @@
     "cordis_h2020_organization": {
       "netEcContribution": {
         "type": "money_eur_centimes",
-        "formes_admises": ["entier", "point"],
+        "formes_admises": [
+          "entier",
+          "point"
+        ],
         "regex_entier": "^\\d+$",
         "regex_point": "^\\d+(\\.\\d+)?$",
         "vide": "null",
@@ -105,7 +138,10 @@
       },
       "totalCost": {
         "type": "money_eur_centimes",
-        "formes_admises": ["entier", "virgule"],
+        "formes_admises": [
+          "entier",
+          "virgule"
+        ],
         "regex_entier": "^\\d+$",
         "regex_virgule": "^\\d+(,\\d+)?$",
         "vide": "null",
@@ -116,9 +152,31 @@
   },
   "computations_par_defaut": {
     "cordis_h2020": [
-      {"cle": "somme_nettes", "operation": "somme", "operands_prefix": "net:", "question_visée": "La somme des contributions nettes retombe-t-elle sur le plafond ?"},
-      {"cle": "ecart_plafond_nettes", "operation": "difference", "operands": ["plafond", "somme_des_nettes"], "question_visée": "Quel est l'écart entre plafond et somme des parts nettes ?", "regime_emission": "non émise par l'extracteur tant qu'aucune oracle citée n'existe — décision du 31/12/2026 sous mandat COMPAGNON (registre ETAT-DES-CHOIX ; texte intégral memoire/decisions/SYNthese-ancetres.md) : la différence attendra une source externe nommée et datée. Alignement code↔notice consigné après premier rapport copilote GitHub du 01/01/2027. Objection argumentée du troisième rapport externe (Claude, 01/01/2027) : soustraire deux chiffres sourcés ne demande pas d'oracle, seul le jugement sur l'écart reste à l'humain — décision du 31/12 maintenue en l'état en attendant le mot de Fabrice, dissent nommée ici pour que la prochaine lecture la voie des deux côtés."},
-      {"cle": "ratio_plafond_cout_total", "operation": "ratio", "operands": ["plafond", "cout_total"], "question_visée": "Quelle part du coût total prend en charge le plafond UE ?"}
+      {
+        "cle": "somme_nettes",
+        "operation": "somme",
+        "operands_prefix": "net:",
+        "question_visée": "La somme des contributions nettes retombe-t-elle sur le plafond ?"
+      },
+      {
+        "cle": "ecart_plafond_nettes",
+        "operation": "difference",
+        "operands": [
+          "plafond",
+          "somme_des_nettes"
+        ],
+        "question_visée": "Quel est l'écart entre plafond et somme des parts nettes ?",
+        "regime_emission": "non émise par l'extracteur tant qu'aucune oracle citée n'existe — décision du 31/12/2026 sous mandat COMPAGNON (registre ETAT-DES-CHOIX ; texte intégral memoire/decisions/SYNthese-ancetres.md) : la différence attendra une source externe nommée et datée. Alignement code↔notice consigné après premier rapport copilote GitHub du 01/01/2027. Objection argumentée du troisième rapport externe (Claude, 01/01/2027) : soustraire deux chiffres sourcés ne demande pas d'oracle, seul le jugement sur l'écart reste à l'humain — décision du 31/12 maintenue en l'état en attendant le mot de Fabrice, dissent nommée ici pour que la prochaine lecture la voie des deux côtés."
+      },
+      {
+        "cle": "ratio_plafond_cout_total",
+        "operation": "ratio",
+        "operands": [
+          "plafond",
+          "cout_total"
+        ],
+        "question_visée": "Quelle part du coût total prend en charge le plafond UE ?"
+      }
     ],
     "politique_null": "toute opération dont un opérande est null n'est PAS calculée ; une entrée limitations[] la nomme — jamais de 0 silencieux"
   },
@@ -134,10 +192,23 @@
       "hypotheses": "groupées par la clé résolue de leur claim porteur via la carte d'alignement établie en phase claims, comparées en multiset dans chaque groupe. Motif mesuré 2026-12-31 : les ids de rendus différents ne voyagent pas ('claim_id' C7/C12 dans un rendu modèle contre C1-C4 dans nos spécimens) — une appariement par chaîne brute produirait du bruit sur chaque hypothèse.",
       "limitations": "multiset par champ check; check dupliqué dans un même document -> comparaison multiset, pas refus"
     },
-    "alias_cles_question": ["question visée", "question_visee", "question"],
+    "alias_cles_question": [
+      "question visée",
+      "question_visee",
+      "question"
+    ],
     "note_alias_mesuree": "mesuré 2026-12-31 grep -o : 'question visée' ×8 (spécimen propère + t1 MY-FI) contre 'question_visee' ×12 (rendu modèle réel). La liste vit ICI pour qu'un humain l'étende sans toucher au cœur.",
-    "champs_redactionnels_audit": ["text", "rationale", "libellé", "piece_decisive", "pièce décisive"],
-    "ignore_paths": [],
+    "champs_redactionnels_audit": [
+      "text",
+      "rationale",
+      "piece_decisive",
+      "pièce décisive"
+    ],
+    "note_voile_libelle_2027-01-01": "« libellé » RETIRÉ du voile audit sur revue GLM-5.4 (point 1.6) : dans les paquets extraits, libellé est le NOM du partenaire porté par un fait établi net:… — un nom d'organisme est un FAIT, il ne se voile pas. Le voile reste sur text/rationale/piece_decisive. Mesure avant/garder : deux paquets à partenaires différents divergent en mode audit (banc B37).",
+    "ignore_paths": [
+      "/provenance/date_extraction_utc"
+    ],
+    "note_ignore_paths_2027-01-01": "Chemin alimenté sur revue GLM-5.4 (point 1.1) : l'extracteur horodate chaque paquet à la seconde ; sans cette entrée, comparer DEUX extractions du même projet rendait un faux écart systématique sur /provenance/date_extraction_utc. Mécanisme déjà lu par le comparateur (l.249), simplement non alimenté. Banc B34.",
     "avertir_exclusions_non_rencontrees": true,
     "ligne_rouge": "le comparateur ne dit JAMAIS qui a raison — il localise"
   },
@@ -152,16 +223,30 @@
     }
   ],
   "limitations_notice": [
-    {"check": "veracite_des_donnees", "reason": "la notice décrit comment LIRE un export daté; elle ne prouve ni la véracité des données publiées ni le maintien des formes sur des millésimes non mesurés", "consequence": "le paquet reste soumis à relecture humaine"},
-    {"check": "colonnes_non_declarees", "reason": "ecContribution existe dans organization.csv mais sa surface n'a pas été comptée le 2026-12-31", "consequence": "toute colonne ajoutée ici entre AVEC sa commande de mesure datée — sinon approximation"},
-    {"check": "interpretation_juridique", "reason": "les références normatives se vérifient sur la source officielle; édition humaine seule", "consequence": "aucune mise à jour automatique"}
+    {
+      "check": "veracite_des_donnees",
+      "reason": "la notice décrit comment LIRE un export daté; elle ne prouve ni la véracité des données publiées ni le maintien des formes sur des millésimes non mesurés",
+      "consequence": "le paquet reste soumis à relecture humaine"
+    },
+    {
+      "check": "colonnes_non_declarees",
+      "reason": "ecContribution existe dans organization.csv mais sa surface n'a pas été comptée le 2026-12-31",
+      "consequence": "toute colonne ajoutée ici entre AVEC sa commande de mesure datée — sinon approximation"
+    },
+    {
+      "check": "interpretation_juridique",
+      "reason": "les références normatives se vérifient sur la source officielle; édition humaine seule",
+      "consequence": "aucune mise à jour automatique"
+    }
   ],
   "journal": [
-    {"revision": "1.1.0",
-     "date": "2027-01-01",
-     "changement": "Trois conventions ajoutées depuis l'initialisation : label_columns au profil projet ; regime_emission sur ecart_plafond_nettes (décision du 31/12 + dissent du rapporteur Claude) ; regles.monnaie.signes (mesure du 01/01 : zéro négatif sur 393353 cellules). Distinction demandée par le rapporteur GPT du 01/01 : schema_version = structure informatique du fichier, revision = version effective du contenu, mis_a_jour_le = dernière modification, date_effet = date d'effet des conventions.",
-     "raison": "deux notices au contenu différent ne doivent plus porter la même révision ; la provenance des paquets nomme celle qu'elle a lue.",
-     "valide_par": "rapport externe GPT du 01/01/2027, arbitrage COMPAGNON sous mandat"},
+    {
+      "revision": "1.1.0",
+      "date": "2027-01-01",
+      "changement": "Trois conventions ajoutées depuis l'initialisation : label_columns au profil projet ; regime_emission sur ecart_plafond_nettes (décision du 31/12 + dissent du rapporteur Claude) ; regles.monnaie.signes (mesure du 01/01 : zéro négatif sur 393353 cellules). Distinction demandée par le rapporteur GPT du 01/01 : schema_version = structure informatique du fichier, revision = version effective du contenu, mis_a_jour_le = dernière modification, date_effet = date d'effet des conventions.",
+      "raison": "deux notices au contenu différent ne doivent plus porter la même révision ; la provenance des paquets nomme celle qu'elle a lue.",
+      "valide_par": "rapport externe GPT du 01/01/2027, arbitrage COMPAGNON sous mandat"
+    },
     {
       "revision": "1.0.0",
       "date": "2026-12-31",
@@ -169,6 +254,14 @@
       "raison": "Fusion des plans du 31/12 (rapports NEMO, CODEUR, Q6 + FUSION de la table ronde). Tranchages posés : conventions MESURÉES par colonne en ENSEMBLES ({entier|virgule} project.csv ; {entier|point} netEcContribution) ; utf-8 sans BOM fait foi ; hypotheses appariées via carte d'alignement des claims (ids inter-rendus divergents mesurés) ; budget de mission tenu dans le gabarit SKILL et NON dans cette notice (aucun consommateur machine au jour un) ; mode audit par défaut avec compteur affiché ; ratio écrit une fois dans le cœur, extracteur duplique + banc doré de parité ; nom du mécanisme d'économie : chargement par strates ; pin sha complet des pulls canoniques avec régime hors-pin en limitation lisible.",
       "surface_de_mesure": "exports CORDIS H2020 localisés le 2026-12-31 : project.csv 78943451 o sha256 7b7fbc66…fb208d entier ; organization.csv 73102195 o sha256 76fa07e6…cd67 entier (sha256sum joué ce soir, tailles concordantes wc -c)",
       "valide_par": "Fabrice (GO « commence à le faire » du 31/12, construction sur branche secondaire)"
+    },
+    {
+      "revision": "1.2.0",
+      "date": "2027-01-01",
+      "changement": "Deux champs de la section comparison édités sur revue GLM-5.4 (point 1.1 et 1.6) : ignore_paths alimenté avec /provenance/date_extraction_utc (deux extractions décalées donnent rc 0 au lieu d'un faux écart systematique) ; « libellé » retiré de champs_redactionnels_audit (le nom du partenaire est un fait établi net:…, il ne se voile pas). Chaque entrée porte sa note datée dans la section comparison.",
+      "raison": "Revue externe complète relayée par Fabrice le 01/01 (~03h3x, tête publique 51bca8f) : faux écart horodatage systématique au cas d'usage normal du comparateur ; nom d'organisme sous le voile audit. Tri au disque missions/TIR-SITE-TE-3012/AUDIT-GLM-0101.md (commit maison 42baeaa98), chaque affirmation recroisée par commande nommée avant traitement.",
+      "surface_de_mesure": "grep ignore_paths REFERENTIEL.json (l.140 [] avant) ; grep champs_redactionnels_audit (l.139 avec libellé avant) ; reproduction en importlib de la fusion d'alias sans canonique (canoniser({question_visee:v1, question:v2}) -> {'question visée': v2}, A vs B rc 0 RAS) ; bancs B34/B37 ajoutés tests/run-publics.sh pour garder les deux cas.",
+      "valide_par": "Fabrice (GO nommé « oui prépare teste et pousse », lot v1.7.10)"
     }
   ]
 }

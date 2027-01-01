@@ -1,5 +1,10 @@
 # Rapport de bancs du skill — 1er janvier 2027
 
+> Note de fraîcheur (ajoutée le 01/01 sur revue GLM-5.4) : ce rapport ATTESTE L'ÉTAT AU MOMENT
+> DE SA POUSSÉE (~01h2x, v1.7.7, vingt-quatre bancs). Il est conservé tel quel — document daté,
+> jamais réécrit. L'état courant vit dans CHANGELOG.md et dans tests/run-publics.sh lui-même
+> (trente-huit bancs depuis B38).
+
 Skill transparence-europe-vigilance, version 1.7.7. Batterie complète rejouée
 dans la nuit du 31 décembre au 1er janvier 2027, après la série de correctifs
 des audits externes. Ce rapport atteste l'état : il ne change rien au skill.

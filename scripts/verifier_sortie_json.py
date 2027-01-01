@@ -68,8 +68,10 @@ def main():
     except OSError as e:
         print("[ECART] lecture : %s" % e)
         return 2
-    except json.JSONDecodeError as e:
-        print("[ECART] lecture : JSON invalide (%s)" % e)
+    except (UnicodeError, ValueError) as e:
+        # Revue GLM-5.4 01/01, point 1.2 : utf-8 invalide et JSON malformé levait une
+        # traceback brute là où le dépôt s'impose partout ailleurs « refus nommé rc 2 ».
+        print("[ECART] lecture : entrées illisibles (%s)" % e)
         return 2
     if not isinstance(doc, dict):
         print("[ECART] structure : la racine doit être un objet JSON unique.")
@@ -159,7 +161,7 @@ def main():
                 continue
             claims_ids.add(cid)
             if c.get("label") not in LABELS:
-                defaut("%s (%s) : label %r hors fact/calcul/analysis/hypothesis."
+                defaut("%s (%s) : label %r hors fact/calculation/analysis/hypothesis."
                        % (where, cid, c.get("label")))
             if c.get("status") not in STATUTS:
                 defaut("%s (%s) : status %r hors confirmed/contested/undetermined/refuted."
@@ -185,6 +187,15 @@ def main():
             comp = c.get("computation")
             if comp is not None:
                 verifier_computation(cid, c, comp, faits, defaut)
+            # Claims MUETS signalés (revue GLM-5.4 01/01, point 1.7) : un claim sans
+            # computation NI question visée ne portera jamais de clé sémantique — le
+            # comparateur le déclarera « sans clé » à chaque jeu. Le gabarit SKILL liste
+            # la question comme champ de tout claim ; ce n'est pas un refus mais un défaut
+            # nommé pour que le rendu soit réparable avant dépôt.
+            qv = c.get("question visée") or c.get("question_visee") or c.get("question")
+            if comp is None and not (isinstance(qv, str) and qv.strip()):
+                defaut("%s (%s) : ni computation ni question visée — claim muet, aucune clé"
+                       " sémantique possible (gabarit : tout claim porte sa question)." % (where, cid))
         ok.append("claims : %d affirmation(s) lue(s), ids uniques." % len(claims_ids))
 
     # --- hypotheses[] -----------------------------------------------------------
@@ -196,6 +207,12 @@ def main():
                 defaut("%s : n'est pas un objet." % where)
                 continue
             hid = h.get("id", "?")
+            # Plausibilité contrôlée (revue GLM-5.4 01/01, point 1.7 bis) : le gabarit SKILL
+            # l.547 borne low/medium/high/undetermined ; le vérificateur bornait déjà status
+            # et confidence des claims, pas celle-ci. Absente = non contrôlée (optionnelle).
+            pl = h.get("plausibility")
+            if pl is not None and pl not in {"low", "medium", "high", "undetermined"}:
+                defaut("%s (%s) : plausibility %r hors low/medium/high/undetermined." % (where, hid, pl))
             if h.get("claim_id") not in claims_ids:
                 defaut("%s (%s) : claim_id %r ne désigne aucun claim existant."
                        % (where, hid, h.get("claim_id")))
