@@ -2,7 +2,8 @@
   "schema_version": "1.0",
   "meta": {
     "nom": "Referentiel vivant — transparence citoyenne des subventions UE",
-    "revision": "1.0.0",
+    "revision": "1.1.0",
+    "mis_a_jour_le": "2027-01-01",
     "date_effet": "2026-12-31",
     "licence": "CC BY 4.0",
     "devise": "L'IA la lit, l'humain la modifie (commit date). Le coeur des scripts ne se touche que sur defaut prouve.",
@@ -156,6 +157,11 @@
     {"check": "interpretation_juridique", "reason": "les références normatives se vérifient sur la source officielle; édition humaine seule", "consequence": "aucune mise à jour automatique"}
   ],
   "journal": [
+    {"revision": "1.1.0",
+     "date": "2027-01-01",
+     "changement": "Trois conventions ajoutées depuis l'initialisation : label_columns au profil projet ; regime_emission sur ecart_plafond_nettes (décision du 31/12 + dissent du rapporteur Claude) ; regles.monnaie.signes (mesure du 01/01 : zéro négatif sur 393353 cellules). Distinction demandée par le rapporteur GPT du 01/01 : schema_version = structure informatique du fichier, revision = version effective du contenu, mis_a_jour_le = dernière modification, date_effet = date d'effet des conventions.",
+     "raison": "deux notices au contenu différent ne doivent plus porter la même révision ; la provenance des paquets nomme celle qu'elle a lue.",
+     "valide_par": "rapport externe GPT du 01/01/2027, arbitrage COMPAGNON sous mandat"},
     {
       "revision": "1.0.0",
       "date": "2026-12-31",

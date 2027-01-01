@@ -350,6 +350,92 @@ else
     fail "B17-garde-python-311" "rc=$rc_17 sortie=$stderr_b17"
 fi
 
+# B18 — alias de questions du comparateur (point 2 du rapport GPT du 01/01) : memes textes
+#       sous deux orthographes de champ alias → les claims s'apparient, ZERO solo sur /claims.
+python3 - "$TMP/paquet.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+texts = ["Le montant est-il conforme ?", "La part UE tient-elle dans le coût ?"]
+for i, c in enumerate(d["claims"]):
+    c.pop("computation", None)
+    c["question visée"] = texts[i % len(texts)]
+json.dump(d, open(sys.argv[1] + ".aliasA", "w", encoding="utf-8"), ensure_ascii=False)
+b = json.loads(json.dumps(d))
+for c in b["claims"]:
+    c["question_visee"] = c.pop("question visée")
+json.dump(b, open(sys.argv[1] + ".aliasB", "w", encoding="utf-8"), ensure_ascii=False)
+PY
+python3 "$SCR/comparer_sorties_json.py" "$TMP/paquet.json.aliasA" "$TMP/paquet.json.aliasB" "$RACINE/REFERENTIEL.json" \
+    > "$TMP/cmp-alias.out" 2>&1
+solos_alias=$(grep -c '/claims/[0-9]* (dans' "$TMP/cmp-alias.out")
+if [ "$solos_alias" -eq 0 ]; then
+    pass "B18-alias-de-questions apparies sans solo"
+else
+    fail "B18-alias-de-questions" "$solos solo(s) sur /claims : $(grep -m2 'présente seulement' "$TMP/cmp-alias.out")"
+fi
+
+# B19 — BOM sur les deux fichiers (point 1 du rapport GPT) : lecture utf-8-sig effective même
+#       si la notice déclare utf-8 ; avertissement ET limitation symétriques aux deux fichiers.
+mkdir -p "$TMP/bom" && { printf '\xef\xbb\xbf'; cat "$ICI/fixtures/project.csv"; } > "$TMP/bom/project.csv" && { printf '\xef\xbb\xbf'; cat "$ICI/fixtures/organization.csv"; } > "$TMP/bom/organization.csv"
+python3 "$SCR/extraire_paquet.py" "$RACINE/REFERENTIEL.json" "$TMP/bom" 900000001 > "$TMP/paquet-bom.json" 2> "$TMP/bom-err.txt"; rc_bom=$?
+python3 "$SCR/verifier_sortie_json.py" "$TMP/paquet-bom.json" >/dev/null 2>&1; rc_verif_bom=$?
+avert_bom=$(grep -c 'AVERTISSEMENT.*BOM' "$TMP/bom-err.txt")
+lim_bom=$(python3 - "$TMP/paquet-bom.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+print(sum(1 for l in d.get("limitations", []) if l.get("check") == "bom_detecte"))
+PY
+)
+if [ "$rc_bom" -eq 0 ] && [ "$rc_verif_bom" -eq 0 ] && [ "$avert_bom" -eq 2 ] && [ "$lim_bom" -eq 2 ]; then
+    pass "B19-bom-lu-en-utf8-sig-effectif rc0/rc0, 2 avertissements, 2 limitations"
+else
+    fail "B19-bom-lu-en-utf8-sig-effectif" "extr=$rc_bom verif=$rc_verif_bom averts=$avert_bom lims=$lim_bom stderr=$(head -1 "$TMP/bom-err.txt")"
+fi
+
+# B20 — aucun chemin local dans la provenance (point 3 du rapport GPT) : dossier passé en
+#       chemin absolu → le paquet ne porte que son NOM ; les fichiers restent par sha+taille.
+mkdir -p "$TMP/chemin-absolu" && cp "$ICI/fixtures/project.csv" "$ICI/fixtures/organization.csv" "$TMP/chemin-absolu/"
+python3 "$SCR/extraire_paquet.py" "$RACINE/REFERENTIEL.json" "$TMP/chemin-absolu" 900000001 > "$TMP/paquet-chemin.json" 2>/dev/null; rc_ch=$?
+dossier_b20=$(python3 - "$TMP/paquet-chemin.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+print(d["provenance"].get("dossier", "?"))
+PY
+)
+case "$dossier_b20" in
+    */*) fail "B20-provenance-sans-chemin-local" "rc=$rc_ch dossier=$dossier_b20 (contient un slash)" ;;
+    *) if [ "$rc_ch" -eq 0 ] && [ "$dossier_b20" = "chemin-absolu" ]; then
+           pass "B20-provenance-sans-chemin-local nom du seul dossier porté"
+       else
+           fail "B20-provenance-sans-chemin-local" "rc=$rc_ch dossier=$dossier_b20"
+       fi ;;
+esac
+
+# B21 — révision de la notice lue et nommée (point 4 du rapport GPT) : la révision effective
+#       du contenu voyage dans la provenance ; deux révisions distinctes se distinguent.
+rev_reelle=$(python3 - "$TMP/paquet.json" <<'PY'
+import json, sys
+print(json.load(open(sys.argv[1], encoding="utf-8"))["provenance"].get("revision_notice"))
+PY
+)
+python3 - "$RACINE/REFERENTIEL.json" "$TMP" <<'PY'
+import json, sys
+ref = json.load(open(sys.argv[1], encoding="utf-8"))
+ref["meta"]["revision"] = "9.9.9"
+json.dump(ref, open(sys.argv[2] + "/notice-revision-999.json", "w", encoding="utf-8"), ensure_ascii=False)
+PY
+python3 "$SCR/extraire_paquet.py" "$TMP/notice-revision-999.json" "$ICI/fixtures" 900000001 > "$TMP/paquet-rev999.json" 2>/dev/null; rc_rev=$?
+rev_999=$(python3 - "$TMP/paquet-rev999.json" <<'PY'
+import json, sys
+print(json.load(open(sys.argv[1], encoding="utf-8"))["provenance"].get("revision_notice"))
+PY
+)
+if [ "$rc_rev" -eq 0 ] && [ "$rev_reelle" = "1.1.0" ] && [ "$rev_999" = "9.9.9" ]; then
+    pass "B21-revision-de-la-notice lue et nommée ($rev_reelle puis $rev_999)"
+else
+    fail "B21-revision-de-la-notice" "rc=$rc_rev reelle=$rev_reelle attendue=1.1.0 / 999=$rev_999 attendu=9.9.9"
+fi
+
 echo "---"
 if [ "$N_ECHECS" -eq 0 ]; then
     echo "BILAN : tous les bancs publics passent."

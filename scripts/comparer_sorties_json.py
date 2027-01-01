@@ -91,7 +91,11 @@ def cle_claim(claim, alias):
     for nom in alias:
         texte = claim.get(nom)
         if isinstance(texte, str) and texte.strip():
-            return ("Q", nom, texte.strip())
+            # Le NOM du champ n'entre PAS dans la clé : les alias déclarés à la notice sont
+            # précisément les variantes d'une même question entre rendus différents — l'inclure
+            # fabriquait de fausses divergences (quatre solos au lieu de deux paires, point 2 du
+            # rapport GPT du 01/01, reproduit). Le nom reste visible dans les champs comparés.
+            return ("Q", texte.strip())
     return None
 
 

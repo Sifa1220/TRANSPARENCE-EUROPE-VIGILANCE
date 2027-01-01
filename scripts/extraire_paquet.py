@@ -182,7 +182,10 @@ def verifier_en_tete(entetes, attendus, fichier):
 
 def extraire(ref, profils, dossier, id_projet):
     avertissements, limitations = [], []
-    provenance = {"projet_recherche": id_projet, "dossier": dossier}
+    # Le NOM DU DOSSIER seulement, jamais un chemin local : un paquet publié ne doit pas
+    # embarquer l'arborescence personnelle de qui l'a produit (point 3 du rapport GPT du
+    # 01/01). Les fichiers restent identifiés sans ambiguïté par sha256 et taille.
+    provenance = {"projet_recherche": id_projet, "dossier": os.path.basename(os.path.abspath(dossier))}
 
     projet_info = {}
     montants_project = {}
@@ -202,7 +205,10 @@ def extraire(ref, profils, dossier, id_projet):
         limitations.append({"check": "bom_detecte", "reason": "octets EF BB BF en tête de %s" % pp["fichier"], "consequence": "lecture poursuivie ; la notice porte la surface sans BOM mesurée ce jour-là"})
     attendus_p = [pp["colonne_cle"]] + list(pp["montants"].keys()) + pp["label_columns"]
     try:
-        entetes, lignes = lire_lignes(chemin_p, pp["separateur"], pp.get("encodage") or "utf-8-sig")
+        # Encodage EFFECTIF : BOM détecté en tête → utf-8-sig même si la notice déclare utf-8
+        # (sinon les octets EF BB BF collent au premier nom de colonne et le fichier entier se
+        # fait refuser « colonne absente » — point 1 du rapport GPT du 01/01, reproduit rc 2).
+        entetes, lignes = lire_lignes(chemin_p, pp["separateur"], "utf-8-sig" if avec_bom else (pp.get("encodage") or "utf-8-sig"))
     except (LookupError, UnicodeDecodeError) as e:
         raise ValueError("%s : encodage %r déclaré dans la notice, illisible par ce Python (%s)" % (pp["fichier"], pp.get("encodage"), e))
     if entetes is None:
@@ -240,10 +246,12 @@ def extraire(ref, profils, dossier, id_projet):
                             "consequence": "travail autorisé, divergence écrite"})
     avec_bom_o = open(chemin_o, "rb").read(3) == b"\xef\xbb\xbf"
     if avec_bom_o:
-        avertissements.append("BOM détecté sur %s — lecture poursuivie en utf-8-sig" % po["fichier"])
+        avertissements.append("BOM détecté sur %s — surface non mesurée le 31/12, lecture poursuivie en utf-8-sig" % po["fichier"])
+        limitations.append({"check": "bom_detecte", "reason": "octets EF BB BF en tête de %s" % po["fichier"], "consequence": "lecture poursuivie ; la notice porte la surface sans BOM mesurée ce jour-là"})
     attendus_o = [po["colonne_cle"]] + list(po["montants"].keys()) + po["id_ligne_stable"] + po["label_columns"]
     try:
-        entetes_o, lignes_o = lire_lignes(chemin_o, po["separateur"], po.get("encodage") or "utf-8-sig")
+        # Encodage EFFECTIF, même loi que project.csv (point 1 du rapport GPT du 01/01).
+        entetes_o, lignes_o = lire_lignes(chemin_o, po["separateur"], "utf-8-sig" if avec_bom_o else (po.get("encodage") or "utf-8-sig"))
     except (LookupError, UnicodeDecodeError) as e:
         raise ValueError("%s : encodage %r déclaré dans la notice, illisible par ce Python (%s)" % (po["fichier"], po.get("encodage"), e))
     if entetes_o is None:
