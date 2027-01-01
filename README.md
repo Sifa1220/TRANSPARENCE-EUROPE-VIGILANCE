@@ -2,7 +2,7 @@
 
 **Licence :** CC BY 4.0 (hors libellés et schémas tiers cités)  
 **Auteur :** COMPAGNON pour Fabrice, basé sur les travaux communautaires Transparence Europe  
-**Version :** 1.7.6 — 1 janvier 2027
+**Version :** 1.7.7 — 1 janvier 2027
 
 ---
 
@@ -123,6 +123,8 @@ Suggestions, corrections et extensions sont bienvenues via issues ou pull reques
 ## Historique des versions
 
 > Règle de version : toute poussée du dépôt porte le bump de la ligne Version dans SKILL.md ET dans README.md. Une version déclarée qui ne suit pas son commit induit le lecteur froid en erreur : il croit jouer une autre version.
+
+- **1.7.7 — 1 janvier 2027** : troisième tour de GPT sur la v1.7.6 poussée — avis favorable avec une réserve de durcissement, reproduite au disque avant correctif. Les étiquettes « porteur: » portent des valeurs de COMPARAISON ; tronquées à 60 caractères, deux clés longues au préfixe commun fusionnaient en une seule étiquette — mesuré contre l'ancien comparateur : deux documents citant les mêmes arguments dans un ordre permute sortaient en FAUX RAS (rc 0). La clé ENTIÈRE circule désormais dans toute comparaison interne (carte des références et ids des claims pairés) ; la troncature n'a plus son office que dans les messages d'écart lisibles. Banc B24 garde cette collision exacte ; B22 s'enrichit des champs arguments_for / arguments_against comme demandé. Note de méthode : le premier scénario de reproduction (permutation d'hypothèses entre claims) donnait rc 0 chez les DEUX comparateurs — bon comportement, le groupement par porteur préservant le couple claim↔contenu à travers la permutation ; relu dans la vérification elle-même avant de conclure (famille RACINE 4, deuxième épisode de cette nuit). Vingt-quatre bancs publics passent. Minerai réel rejoué après correction : sommes et ratios UPWAVE et MY-FI inchangés au centime, vérificateur rc 0 × 2.
 
 - **1.7.6 — 1 janvier 2027** : second tour de GPT sur la v1.7.5 poussee — ses quatre corrections confirmées dans les fichiers, deux observations nouvelles et une remarque, chacune reproduite ou prouvée au disque avant traitement. (1) Références des hypothèses : le groupement par clé sémantique fonctionnait, mais la comparaison finale gardait les IDS BRUTS — reproduit : même claim cité C1 d'un côté et C9 de l'autre → dissemblance sur le dump. Chaque référence à un claim local devient désormais l'étiquette du claim porteur résolu (carte d'appariement) avant comparaison ; les inconnues voyagent telles quelles, l'ordre des listes reste comparé. Banc B22. (2) Représentation contre contenu : B18 ne vérifiait que l'appariement sans solo, mais walk() comparait encore les noms de champs alias tels quels. Les noms de champs déclarés ALIAS sont canonisés en leur forme canonique avant toute comparaison ; B18 a désormais DEUX jambes — alias orthographiques → RAS complet, contenu réel changé → écart nommé. (3) Remarque sur les déclarations non consommées : operands_prefix et question_visée étaient déclarés à la notice mais codés en dur dans l'extracteur (au point que la question du ratio différait de la sienne). Les deux viennent maintenant de la notice ; banc B23 garde que ce qui est déclaré sort. Vingt-trois bancs publics passent. Minerai réel rejoué après correction : sommes et ratios UPWAVE et MY-FI inchangés au centime, vérificateur rc 0 × 2 ; la question du ratio prend désormais la formulation de la notice (« prend en charge » plutôt que « tient ») — changement voulu, la notice fait foi.
 

@@ -463,12 +463,15 @@ b = json.loads(json.dumps(d))
 for c in b["claims"]:
     if c.get("id") == somme_id:
         c["id"] = "C9"
-hyp = [{"hypothesis": "La somme des parts nettes retombe-t-elle sur le plafond ?", "claim_id": None}]
-a["hypotheses"] = [dict(h, claim_id=somme_id) for h in hyp]
-b["hypotheses"] = [dict(h, claim_id="C9") for h in hyp]
+# Les trois champs de référence portent chacun un id LOCAL du même claim : A cite C1 partout,
+# B le cite C9 partout (extension demandee par le rapporteur au troisieme tour).
+hyp = [{"hypothesis": "La somme des parts nettes retombe-t-elle sur le plafond ?", "claim_id": None,
+        "arguments_for": [], "arguments_against": []}]
+a["hypotheses"] = [dict(h, claim_id=somme_id, arguments_for=[somme_id]) for h in hyp]
+b["hypotheses"] = [dict(h, claim_id="C9", arguments_for=["C9"]) for h in hyp]
 json.dump(a, open(sys.argv[1] + ".hypA", "w", encoding="utf-8"), ensure_ascii=False)
 json.dump(b, open(sys.argv[1] + ".hypB", "w", encoding="utf-8"), ensure_ascii=False)
-print("A cite %s, B cite C9 pour le meme claim semantique" % somme_id)
+print("A cite %s (claim_id + arguments_for), B cite C9 pour le meme claim semantique" % somme_id)
 PY
 python3 "$SCR/comparer_sorties_json.py" "$TMP/paquet.json.hypA" "$TMP/paquet.json.hypB" "$RACINE/REFERENTIEL.json" \
     > "$TMP/cmp-hyp.out" 2>&1; rc_hyp=$?
@@ -504,6 +507,35 @@ if [ "$rc_conso" -eq 0 ] && [ "$consommation" = "ok/ok" ]; then
     pass "B23-declarations-consommees question et prefixe viennent de la notice"
 else
     fail "B23-declarations-consommees" "rc=$rc_conso $consommation"
+fi
+
+# B24 — étiquettes porteurs a cle ENTIERE (reserve du troisieme tour GPT, reproduite avant
+#       correctif : ancien comparateur rc 0 en faux RAS). Deux claims aux cles longues au
+#       prefixe commun au-dela de 60 caracteres ; hypotheses citant les memes arguments dans
+#       un ordre permute → les etiquettes completes distinguent, l'ordre se compare, l'ecart
+#       est nomme. La troncature n'a plus son office que dans les messages lisibles.
+python3 - "$TMP/paquet.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+prefixe = ("La part du plafond UE dans le cout total du projet etudie par ce rapport citoyen "
+           "est-elle conforme aux regles declarees a la notice vivante du referentiel ")
+def avec(args):
+    x = json.loads(json.dumps(d))
+    for cid, que in (("CL1", prefixe + "question A finale ?"), ("CL2", prefixe + "question B finale ?")):
+        x["claims"].append({"id": cid, "label": "analyse", "status": "undetermined", "confidence": "low",
+                            "text": "Lecture analytique.", "question visée": que})
+    x["hypotheses"] = [{"hypothesis": "Même hypothèse", "claim_id": "CL1", "arguments_for": args}]
+    return x
+json.dump(avec(["CL1", "CL2"]), open(sys.argv[1] + ".ordA", "w", encoding="utf-8"), ensure_ascii=False)
+json.dump(avec(["CL2", "CL1"]), open(sys.argv[1] + ".ordB", "w", encoding="utf-8"), ensure_ascii=False)
+PY
+python3 "$SCR/comparer_sorties_json.py" "$TMP/paquet.json.ordA" "$TMP/paquet.json.ordB" "$RACINE/REFERENTIEL.json" \
+    > "$TMP/cmp-ordre.out" 2>&1; rc_ordre=$?
+ecarts_ordre=$(grep -c 'hypothèses liées' "$TMP/cmp-ordre.out")
+if [ "$rc_ordre" -eq 1 ] && [ "$ecarts_ordre" -ge 1 ]; then
+    pass "B24-etiquettes-cle-entiere permutation d'arguments detectee ($ecarts_ordre écart(s) nommé(s))"
+else
+    fail "B24-etiquettes-cle-entiere" "rc=$rc_ordre ecarts=$ecarts_ordre (attendu rc=1 et >=1 écart nommé)"
 fi
 
 echo "---"

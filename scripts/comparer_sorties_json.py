@@ -249,7 +249,13 @@ def comparer(a_path, b_path, ref_path, mode_force):
                 if isinstance(idx, int) and 0 <= idx < len(claims) and isinstance(claims[idx], dict):
                     k = cle_claim(claims[idx], alias)
                     if k is not None:
-                        labels[cid] = "porteur:" + dump_stable(k)[:60]
+                        # Cle ENTIERE, jamais tronquee : ces etiquettes portent des valeurs de
+                        # COMPARAISON (ids normalises + references des hypotheses), pas de l'affichage.
+                        # Tronquer a 60 faisait fusionner deux cles longues au prefixe commun en une
+                        # seule etiquette — un faux RAS sur permutation d'hypotheses (reserve du
+                        # troisieme tour GPT, reproduite au disque avant correctif ; banc B24). La
+                        # troncature reste son office dans les SEULS messages d'ecart lisibles.
+                        labels[cid] = "porteur:" + dump_stable(k)
             return labels
 
         refs_a = carte_refs(a_cmp.get("claims") or [], mapa_a)
@@ -269,9 +275,9 @@ def comparer(a_path, b_path, ref_path, mode_force):
             ca, cb = a_cmp["claims"][i], b_cmp["claims"][j]
             ka, kb = cle_claim(ca, alias), cle_claim(cb, alias)
             if ka is not None:
-                ca = dict(ca); ca["id"] = "porteur:" + dump_stable(ka)[:60]
+                ca = dict(ca); ca["id"] = "porteur:" + dump_stable(ka)   # cle entiere : valeur de comparaison, pas d'affichage
             if kb is not None:
-                cb = dict(cb); cb["id"] = "porteur:" + dump_stable(kb)[:60]
+                cb = dict(cb); cb["id"] = "porteur:" + dump_stable(kb)
             walk(ca, cb, pointer("/claims", i, j), ecarts, ignor)
 
         # hypotheses : groupees par la cle resolue de leur claim porteur via la carte d'alignement.
