@@ -538,6 +538,191 @@ else
     fail "B24-etiquettes-cle-entiere" "rc=$rc_ordre ecarts=$ecarts_ordre (attendu rc=1 et >=1 écart nommé)"
 fi
 
+# --- Lot v1.7.9 : bancs nés de la revue croisée coder+cyber du 01/01 -------------------
+# Chaque banc garde UN correctif nommé (D4/D5/F1/F2/F3/F4/F7/F10), comme B13-B24 en
+# gardaient un chacun. Fixture réelle : les mêmes fichiers que B2-B24.
+
+# B25 — collision de canonisation, DOUBLON supprimé (revue croisée 01/01, D4) : un document
+#       porte « question visée » ET sa variante d'alias « question_visee » à VALEUR EGALE →
+#       la variante est un doublon de représentation, supprimée → comparaison RAS rc 0.
+#       (Avant correctif : la variante gardait son nom et fabriquait une dissemblance.)
+python3 - "$TMP/paquet.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+for c in d["claims"]:
+    if "question visée" in c:
+        c["question_visee"] = c["question visée"]   # doublon de représentation, valeur égale
+json.dump(d, open(sys.argv[1] + ".collisionA", "w", encoding="utf-8"), ensure_ascii=False)
+b = json.loads(json.dumps(d))
+for c in b["claims"]:
+    if "question visée" in c:
+        c.pop("question visée")                      # A seul porteur de l'orthographe canonique
+json.dump(b, open(sys.argv[1] + ".collisionB", "w", encoding="utf-8"), ensure_ascii=False)
+PY
+python3 "$SCR/comparer_sorties_json.py" "$TMP/paquet.json.collisionA" "$TMP/paquet.json.collisionB" "$RACINE/REFERENTIEL.json" \
+    > "$TMP/cmp-collision.out" 2>&1; rc_coll=$?
+ras_coll=$(grep -c '^\[RAS\]' "$TMP/cmp-collision.out")
+if [ "$rc_coll" -eq 0 ] && [ "$ras_coll" -ge 1 ]; then
+    pass "B25-canonisation-doublon-supprime doublon de representation sans dissemblance"
+else
+    fail "B25-canonisation-doublon-supprime" "rc=$rc_coll ras=$ras_coll $(grep -m1 'ÉCART' "$TMP/cmp-collision.out" | cut -c1-90)"
+fi
+
+# B26 — même collision, valeur DIFFÉRENTE : la variante reste sous son nom et walk nomme
+#       l'écart (deux contenus réels portés par deux orthographes alias) → rc 1 écart nommé.
+python3 - "$TMP/paquet.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+n = 0
+for c in d["claims"]:
+    if "question visée" in c and n < 2:
+        c["question_visee"] = "Autre contenu reel porte par l'alias."
+        n += 1
+json.dump(d, open(sys.argv[1] + ".collideA", "w", encoding="utf-8"), ensure_ascii=False)
+b = json.loads(json.dumps(d))
+for c in b["claims"]:
+    if "question visée" in c:
+        c.pop("question visée")
+json.dump(b, open(sys.argv[1] + ".collideB", "w", encoding="utf-8"), ensure_ascii=False)
+PY
+python3 "$SCR/comparer_sorties_json.py" "$TMP/paquet.json.collideA" "$TMP/paquet.json.collideB" "$RACINE/REFERENTIEL.json" \
+    > "$TMP/cmp-collide.out" 2>&1; rc_colid=$?
+ecarts_colid=$(grep -c '^\[ÉCART' "$TMP/cmp-collide.out")
+if [ "$rc_colid" -eq 1 ] && [ "$ecarts_colid" -ge 1 ]; then
+    pass "B26-canonisation-valeur-differente ecart nome ($ecarts_colid écart(s))"
+else
+    fail "B26-canonisation-valeur-differente" "rc=$rc_colid ecarts=$ecarts_colid"
+fi
+
+# B27 — colonne nette DECLARÉE consommée (F1) : la notice ne déclare plus netEcContribution
+#       dans colonnes_a_extraire du profil organization → refus rc 2 nommé au lieu de chaque
+#       part tomber en null silencieusement (limitation part_vide_somme).
+python3 - "$RACINE/REFERENTIEL.json" "$TMP" <<'PY'
+import json, sys
+ref = json.load(open(sys.argv[1], encoding="utf-8"))
+p = ref["profils_sources"]["cordis_h2020_organization"]
+p["colonnes_a_extraire"] = [c for c in p.get("colonnes_a_extraire", []) if c != "netEcContribution"]
+json.dump(ref, open(sys.argv[2] + "/notice-sans-nette.json", "w", encoding="utf-8"), ensure_ascii=False)
+PY
+stderr_b27=$(python3 "$SCR/extraire_paquet.py" "$TMP/notice-sans-nette.json" "$ICI/fixtures" 900000001 2>&1 >/dev/null); rc_27=$?
+if [ "$rc_27" -eq 2 ] && printf '%s' "$stderr_b27" | grep -q 'REFUS.*ne declare plus\|REFUS.*ne déclare plus'; then
+    pass "B27-colonne-nette-refusee-nee-pas-null rc2 nommée"
+else
+    fail "B27-colonne-nette-refusee-nee-pas-null" "rc=$rc_27 stderr=$(head -2 "$TMP/extr.err" 2>/dev/null) $stderr_b27"
+fi
+
+# B28 — cardinalité CONSOMMÉE (F2) : borne min portée par la notice (min 2) respectée sur
+#       des fixtures à une seule ligne projet → refus rc 2 reprenant les bornes LUES.
+python3 - "$RACINE/REFERENTIEL.json" "$TMP" <<'PY'
+import json, sys
+ref = json.load(open(sys.argv[1], encoding="utf-8"))
+ref["profils_sources"]["cordis_h2020_project"]["cardinalite_lignes_pour_cle"] = {"min": 2}
+json.dump(ref, open(sys.argv[2] + "/notice-min2.json", "w", encoding="utf-8"), ensure_ascii=False)
+PY
+stderr_b28=$(python3 "$SCR/extraire_paquet.py" "$TMP/notice-min2.json" "$ICI/fixtures" 900000001 2>&1 >/dev/null); rc_28=$?
+if [ "$rc_28" -eq 2 ] && printf '%s' "$stderr_b28" | grep -q 'cardinalité notice'; then
+    pass "B28-cardinalite-consomme borne notice reprise au refus"
+else
+    fail "B28-cardinalite-consomme" "rc=$rc_28 stderr=$stderr_b28"
+fi
+
+# B29 — TOCTOU nommé (F3) : le fichier change entre l'empreinte publiée et la lecture
+#       (banc in-process comme B17 : lire_lignes truqué pour ajouter un octet avant de lire).
+cat > "$TMP/toctou.py" <<'PYEOF'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("extraire", sys.argv[1])
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+original = mod.lire_lignes
+_truque = []
+def truque(chemin, *a, **k):
+    if not _truque and chemin.endswith("project.csv"):
+        with open(chemin, "ab") as f:
+            f.write(b"\n")   # le fichier change APRES l'empreinte, AVANT la lecture effective
+        _truque.append(True)
+    return original(chemin, *a, **k)
+mod.lire_lignes = truque
+rc = mod.main([sys.argv[2], sys.argv[3], "900000001"])
+print("rc toctou =", rc)
+sys.exit(0 if rc == 2 else 1)
+PYEOF
+mkdir -p "$TMP/toctou-fx" && cp "$ICI/fixtures/project.csv" "$ICI/fixtures/organization.csv" "$TMP/toctou-fx/"
+stderr_b29=$(python3 "$TMP/toctou.py" "$SCR/extraire_paquet.py" "$RACINE/REFERENTIEL.json" "$TMP/toctou-fx" 2>&1); rc_29=$?
+if [ "$rc_29" -eq 0 ] && printf '%s' "$stderr_b29" | grep -q 'TOCTOU nommé'; then
+    pass "B29-toctou-nommed swap entre empreinte et lecture refuse"
+else
+    fail "B29-toctou-nommed" "rc=$rc_29 sortie=$stderr_b29"
+fi
+
+# B30 — chemin ancré (F4) : un `fichier` traversant de la notice (« ../piege.csv ») ne quitte
+#       plus le dossier des exports → refus rc 2 nommé. Piège posé DANS le dossier parent du
+#       jeu de fixtures : l'export reste valide, seule la déclaration traverse.
+mkdir -p "$TMP/ancrage-parent/fx"
+cp "$ICI/fixtures/project.csv" "$ICI/fixtures/organization.csv" "$TMP/ancrage-parent/fx/"
+printf 'projectID;organisationID\n777777777;PIEGE\n' > "$TMP/ancrage-parent/piege.csv"
+python3 - "$RACINE/REFERENTIEL.json" "$TMP" <<'PY'
+import json, sys
+ref = json.load(open(sys.argv[1], encoding="utf-8"))
+ref["profils_sources"]["cordis_h2020_organization"]["fichier"] = "../piege.csv"
+json.dump(ref, open(sys.argv[2] + "/notice-traversante.json", "w", encoding="utf-8"), ensure_ascii=False)
+PY
+stderr_b30=$(python3 "$SCR/extraire_paquet.py" "$TMP/notice-traversante.json" "$TMP/ancrage-parent/fx" 900000001 2>&1 >/dev/null); rc_30=$?
+if [ "$rc_30" -eq 2 ] && printf '%s' "$stderr_b30" | grep -q 'sort du dossier'; then
+    pass "B30-chemin-ancré traversant refuse rc2 nommée"
+else
+    fail "B30-chemin-ancré" "rc=$rc_30 stderr=$stderr_b30"
+fi
+
+# B31 — en-têtes DUPLIQUÉS refusés (F10) : organization.csv avec UNE SEPTIÈME colonne nommée
+#       shortName (rien n'est retiré, donc aucune colonne attendue ne manque) → .index() ne
+#       choisit plus la première occurrence en silence → rc 2 nommé.
+mkdir -p "$TMP/dupliques" && cp "$ICI/fixtures/project.csv" "$TMP/dupliques/"
+{ printf '%s;shortName\n' "$(head -1 "$ICI/fixtures/organization.csv")"; tail -n +2 "$ICI/fixtures/organization.csv"; } \
+    > "$TMP/dupliques/organization.csv"
+stderr_b31=$(python3 "$SCR/extraire_paquet.py" "$RACINE/REFERENTIEL.json" "$TMP/dupliques" 900000001 2>&1 >/dev/null); rc_31=$?
+if [ "$rc_31" -eq 2 ] && printf '%s' "$stderr_b31" | grep -q 'PLUSIEURS FOIS'; then
+    pass "B31-en-tete-duplique-refuse rc2 nommée"
+else
+    fail "B31-en-tete-duplique-refuse" "rc=$rc_31 stderr=$stderr_b31"
+fi
+
+# B32 — regex DÉCLARÉE consommée (D5) : la notice dévoie regex_point de netEcContribution
+#       (neuf chiffres seuls) → la valeur fixture « 400000.25 » hors forme → rc 2 nommé.
+#       Preuve que CE sont les regex de la notice qui gouvernent, pas celles du script.
+python3 - "$RACINE/REFERENTIEL.json" "$TMP" <<'PY'
+import json, sys
+ref = json.load(open(sys.argv[1], encoding="utf-8"))
+ref["colonnes"]["cordis_h2020_organization"]["netEcContribution"]["regex_point"] = "^[0-9]{9}$"
+json.dump(ref, open(sys.argv[2] + "/notice-regex-devoyee.json", "w", encoding="utf-8"), ensure_ascii=False)
+PY
+stderr_b32=$(python3 "$SCR/extraire_paquet.py" "$TMP/notice-regex-devoyee.json" "$ICI/fixtures" 900000001 2>&1 >/dev/null); rc_32=$?
+if [ "$rc_32" -eq 2 ] && printf '%s' "$stderr_b32" | grep -q 'REFUS.*netEcContribution'; then
+    pass "B32-regex-de-la-notice-consommee regex devoyee refusee rc2"
+else
+    fail "B32-regex-de-la-notice-consommee" "rc=$rc_32 stderr=$stderr_b32"
+fi
+
+# B33 — profondeur JSON bornée (F7) : document imbriqué à 600 niveaux → refus NOME dans les
+#       deux outils au lieu d'un RecursionError : verifier rc 2, comparer rc 2 [REFUS].
+python3 - "$TMP/profond.json" <<'PY'
+import json, sys
+d = {}
+cur = d
+for _ in range(600):
+    cur["a"] = {}
+    cur = cur["a"]
+json.dump(d, open(sys.argv[1], "w", encoding="utf-8"))
+PY
+python3 "$SCR/verifier_sortie_json.py" "$TMP/profond.json" > "$TMP/verif-prof.out" 2>&1; rc_prof_v=$?
+python3 "$SCR/comparer_sorties_json.py" "$TMP/profond.json" "$TMP/paquet.json" > "$TMP/cmp-prof.out" 2>&1; rc_prof_c=$?
+grep_prof_v=$(grep -c 'profondeur' "$TMP/verif-prof.out")
+grep_prof_c=$(grep -c 'profondeur\|REFUS' "$TMP/cmp-prof.out")
+if [ "$rc_prof_v" -eq 2 ] && [ "$grep_prof_v" -ge 1 ] && [ "$rc_prof_c" -eq 2 ] && [ "$grep_prof_c" -ge 1 ]; then
+    pass "B33-profondeur-bornee verifier rc2 + comparer rc2 nommes"
+else
+    fail "B33-profondeur-bornee" "verif rc=$rc_prof_v ($grep_prof_v) / cmp rc=$rc_prof_c ($grep_prof_c)"
+fi
+
 echo "---"
 if [ "$N_ECHECS" -eq 0 ]; then
     echo "BILAN : tous les bancs publics passent."

@@ -16,11 +16,18 @@ CSV = sys.argv[1] if len(sys.argv) > 1 else "2025_FTS_dataset_en.csv"
 
 if not os.path.exists(CSV):
     sys.exit("ERREUR: fichier introuvable : %s" % CSV)
-data = open(CSV, "rb").read()
-if len(data) != 81781874:
-    sys.exit("ERREUR: taille attendue 81781874 octets, obtenu %d pour %s" % (len(data), CSV))
-if hashlib.sha256(data).hexdigest() != "744489b877f16d218a57cfded3b5e0e994d4c2d16ceb6a0b5f5112abaf56ec20":
+# F8/D6/D7 (revue croisée coder+cyber 01/01) : taille vérifiée AVANT toute lecture (un
+# /dev/zero, un FIFO ou un fichier géant ne charge plus rien en mémoire), puis empreinte
+# PAR BLOCS (file_digest stream), et seulement ensuite le chargement en mémoire — borné
+# par la taille déjà contrôlée. Le decode du spécimen devient explicite utf-8.
+_taille = os.path.getsize(CSV)
+if _taille != 81781874:
+    sys.exit("ERREUR: taille attendue 81781874 octets, obtenu %d pour %s" % (_taille, CSV))
+with open(CSV, "rb") as _f:
+    _h = hashlib.file_digest(_f, "sha256").hexdigest()
+if _h != "744489b877f16d218a57cfded3b5e0e994d4c2d16ceb6a0b5f5112abaf56ec20":
     sys.exit("ERREUR: sha256 inattendu pour %s" % CSV)
+data = open(CSV, "rb").read()
 key = b"4500104149.00010,"
 occurrences = data.count(key)
 if occurrences != 1:
@@ -28,7 +35,12 @@ if occurrences != 1:
 s = data.index(key)
 line_start = data.rfind(b"\n", 0, s) + 1
 line_end = data.find(b"\n", line_start)
-raw = data[line_start:line_end].decode()
+if line_end == -1:  # clé en fin de fichier sans saut de ligne final : la ligne court jusqu'à EOF
+    line_end = len(data)
+try:
+    raw = data[line_start:line_end].decode("utf-8")
+except UnicodeDecodeError as e:
+    sys.exit("ERREUR: ligne du spécimen illisible en utf-8 (%s)" % e)
 row = next(csv.reader([raw]))
 hdr = next(csv.reader([open(CSV, encoding="utf-8").readline().rstrip("\n")]))
 print("csv_taille_octets", len(data))

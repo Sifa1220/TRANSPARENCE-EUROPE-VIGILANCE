@@ -29,6 +29,7 @@ def lire_json(chemin):
         raise ValueError("lecture %s : %s" % (chemin, e))
     if not isinstance(doc, dict):
         raise ValueError("%s : la racine doit être un objet JSON" % chemin)
+    verifie_profondeur(doc, chemin)
     return doc
 
 
@@ -103,8 +104,11 @@ def canoniser_aliases(objet, groupes):
     """Renomme récursivement les clés variantes de chaque groupe d'alias en leur forme
     canonique (la première du groupe). Une orthographe DÉCLARÉE alias est une différence de
     REPRÉSENTATION ; la laisser comparer comme du contenu fabriquait des écarts entre rendus
-    qui disent la même chose (point 2 du second tour GPT du 01/01). Collision : si la forme
-    canonique existe déjà dans le dictionnaire, la variante garde son nom."""
+    qui disent la même chose (point 2 du second tour GPT du 01/01).
+    Collision (revue croisée coder+cyber 01/01, D4) : quand la forme canonique existe DÉJÀ
+    dans le dictionnaire, la variante est un DOUBLON de représentation si sa valeur égale la
+    valeur canonique — supprimée ; si elle diffère, elle reste sous son nom et walk nommera
+    l'écart (deux contenus différents portés par deux orthographes alias)."""
     if isinstance(objet, list):
         return [canoniser_aliases(x, groupes) for x in objet]
     if not isinstance(objet, dict):
@@ -112,12 +116,47 @@ def canoniser_aliases(objet, groupes):
     out = {}
     for k, v in objet.items():
         cible = None
+        doublon_de = None
         for groupe in groupes:
-            if k in groupe and groupe[0] != k and groupe[0] not in objet:
-                cible = groupe[0]
+            if k in groupe and groupe[0] != k:
+                if groupe[0] not in objet:
+                    cible = groupe[0]
+                else:
+                    doublon_de = groupe[0]
                 break
-        out[cible if cible else k] = canoniser_aliases(v, groupes)
+        nv = canoniser_aliases(v, groupes)
+        if cible is not None:
+            out[cible] = nv
+        elif doublon_de is not None:
+            canon_nv = canoniser_aliases(objet[doublon_de], groupes)
+            if dump_stable(nv) == dump_stable(canon_nv):
+                continue  # doublon de représentation : la forme canonique porte déjà ce contenu
+            out[k] = nv
+        else:
+            out[k] = nv
     return out
+
+
+PROFONDEUR_MAX = 500
+
+
+def verifie_profondeur(objet, chemin):
+    """Profondeur JSON bornée (revue croisée coder+cyber 01/01, F7) : toutes les traversées
+    du comparateur sont récursives ; un document imbriqué à des milliers de niveaux y plantait
+    en RecursionError. Pile EXPLICITE ici (pas de recursionlimit), refus nommé AVANT toute
+    traversée."""
+    pile = [(objet, 1)]
+    while pile:
+        noeud, prof = pile.pop()
+        if prof > PROFONDEUR_MAX:
+            raise ValueError("%s : profondeur JSON > %d — document hostile ou cassé, traversée refusée"
+                             % (chemin, PROFONDEUR_MAX))
+        if isinstance(noeud, dict):
+            for v in noeud.values():
+                pile.append((v, prof + 1))
+        elif isinstance(noeud, list):
+            for v in noeud:
+                pile.append((v, prof + 1))
 
 
 def pointer(base, i_a, i_b):

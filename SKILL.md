@@ -1,11 +1,26 @@
 # SKILL — Vérification citoyenne de subventions européennes (CORDIS / FTS)
 
-**Version :** 1.7.7 — 1 janvier 2027  
+**Version :** 1.7.9 — 1 janvier 2027  
 **Licence :** CC BY 4.0 (sauf mentions tierces citées dans le texte)  
 **Auteur :** COMPAGNON pour Fabrice, basé sur travaux communautaires Transparence Europe  
 **Site pour lequel ce skill a été fait :** https://transparence-europe.encouragingskylark16.chatgpt.site (prototype communautaire hébergé sur un sous-domaine tiers), dont l'auteur annonce la migration vers https://transparence-europe.eu/ — au 30/12/2026 l'ancien lien répond et le nouveau ne dessert pas encore (site en préparation). Règle simple : utiliser celle des deux adresses qui répond au moment du test ; si aucune ne répond, poursuivre sans le site. Site citoyen de vérification des subventions UE ; la méthodologie reste autonome, l'usage du site (missions, dépôt d'analyses) est décrit en fin de fichier et optionnel.  
 **Sources d'inspiration :** https://github.com/sanderdewijs/transparence-europe-prompt-test ; https://github.com/xbattlax/codex-transparence-europe  
 **Partage :** libre, adaptation permise avec attribution
+
+---
+
+## Mini-résumé opérationnel
+
+- **Objectif :** établir ce que des sources publiques (CORDIS, FTS) démontrent sur les subventions d'un projet UE — et surtout ce qu'elles ne démontrent pas. On ne juge que les chiffres ; une anomalie n'est jamais une fraude.
+- **Étape 0 — Accès :** qualifier chaque source (consultée / extrait fourni non rouvert / retranscrite) ; sans matière, répondre « ACCÈS INSUFFISANT ».
+- **Étape 1 — Faits :** extraire montants, dates, bénéficiaires avec traçabilité complète ; convention décimale inspectée PAR fichier ET PAR colonne avant tout calcul.
+- **Étape 2 — Causes ordinaires :** examiner les huit causes d'explication AVANT toute conclusion (avenant, plafond non réparti, périmètre tiers, cache obsolète…).
+- **Étape 3 — Verdict :** exactement UN code parmi A (aucune anomalie), B (écart expliqué), C (question ouverte), D (anomalie documentée), E (données insuffisantes) + confiance justifiée.
+- **Étape 4 — Calculs :** chaque montant reproduit étape par étape par un tiers sans nos outils.
+- **Étape 5 — Objectifs/résultats :** rapprocher livrables promis et résultats publiés, si le périmètre s'y prête.
+- **Étape 6 — Limites :** alternatives, pièces manquantes, condition qui ferait changer verdict.
+- **Remise :** rapport Markdown complet puis version déposée bornée ; la sortie JSON pour pipeline est optionnelle (section dédiée).
+- **Annexes optionnelles :** fiche de généalogie, procédure de marche arrière, notice vivante REFERENTIEL.json et suite de scripts — `SKILL.md` reste auto-suffisant sans elles.
 
 ---
 
@@ -105,6 +120,8 @@ s'applique : pièces du tiers non rouvertes = verdict au mieux C.
 
 ### Étape 0 — Contrôle d'accès aux sources primaires
 
+**Fraîcheur des dates citées dans ce fichier :** les dates de consultation indiquées partout dans le skill (FAQ FTS, pages d'aide CORDIS, millésimes) sont celles de sa RÉDACTION. Elles ne se lisent jamais comme des faits courants : au moment de l'analyse, re-vérifier la date de la dernière publication FTS et le contentUpdateDate CORDIS du dossier, et nommer dans le rapport la date réelle observée — pas celle du skill.
+
 Avant toute analyse :
 1. Examiner chaque source primaire fournie ou identifiée — URL consultée via un outil, fichier joint, OU extrait/tableau officiel collé par l'utilisateur dans la conversation (une source fournie dans le message vaut extrait primaire fourni non rouvert ou donnée retranscrite — voir point 2 ; une IA sans navigation web n'a pas besoin d'« ouvrir » les URLs elle-même).
 2. Qualifier CHAQUE source dans l'un de ces trois états — jamais un seul mot « accessible » :
@@ -155,7 +172,7 @@ des doublons ; (3) les lignes « tiers » ont un périmètre double : comptées 
 - Tiers liés / partenaires associés peuvent avoir contribution 0 tout en participant techniquement
 - Versions multiples d'un même indicateur sur période différente → comparer à périmètre constant seulement
 
-**Lecture des exports CSV CORDIS :** le séparateur de colonnes est le point-virgule et la décimale est la VIRGULE. La cellule « 171920071,33 » vaut 171 920 071,33 €. Lire cette virgule comme un séparateur de milliers multiplie les montants par 10 ou 100 et fabrique de faux écarts. Avant tout calcul, identifier le séparateur et la convention décimale du fichier ; ne jamais remplacer aveuglément la virgule par un point. Certains exports utilisent le point comme décimale : inspecter toujours l'en-tête et un échantillon numérique avant tout calcul. Mesuré le 31/12/2026 sur des exports réels : deux fichiers du MÊME export CORDIS H2020 peuvent porter des décimales opposées (project.csv à la virgule décimale, organization.csv au point décimal sur ses colonnes de contribution et à la virgule sur totalCost), et le FTS 2025 se lit virgules = séparateurs de milliers, point = décimale ("45,409,191.28"). La convention ne s'hérite jamais du domaine ni d'un fichier voisin : elle s'inspecte PAR fichier ET PAR colonne — en-tête plus échantillon numérique, relevé en OCTETS via `dd if=<export> bs=1 skip=<N> count=<n> | od -c` quand la ligne porte des accents, car tout comptage en caractères décale les offsets d'autant — et se nomme dans le dossier. Quand une mission ou un corps déposé déclare une convention, la croiser avec la convention mesurée : une divergence nomme un trou de traçabilité même quand l'arithmétique tient. Le relevé cite alors offset ET octets par colonne comparée ; et quand un déposant ne déclare AUCUNE convention de séparateurs (cas mesuré corps 691799), l'absence prive la procédure de son point de croisement déclaré/mesuré — le dire dans la fiche au lieu de le taire.
+**Lecture des exports CSV CORDIS :** le séparateur de colonnes est le point-virgule et la décimale est la VIRGULE. La cellule « 171920071,33 » vaut 171 920 071,33 €. Lire cette virgule comme un séparateur de milliers multiplie les montants par 10 ou 100 et fabrique de faux écarts. Avant tout calcul, identifier le séparateur et la convention décimale du fichier ; ne jamais remplacer aveuglément la virgule par un point. Certains exports utilisent le point comme décimale : inspecter toujours l'en-tête et un échantillon numérique avant tout calcul. Mesuré le 31/12/2026 sur des exports réels : deux fichiers du MÊME export CORDIS H2020 peuvent porter des décimales opposées (project.csv à la virgule décimale, organization.csv au point décimal sur ses colonnes de contribution et à la virgule sur totalCost), et le FTS 2025 se lit virgules = séparateurs de milliers, point = décimale ("45,409,191.28"). La convention ne s'hérite jamais du domaine ni d'un fichier voisin : elle s'inspecte PAR fichier ET PAR colonne — en-tête plus échantillon numérique, relevé en OCTETS via `dd if=<export> bs=1 skip=<N> count=<n> | od -c` quand la ligne porte des accents, car tout comptage en caractères décale les offsets d'autant — et se nomme dans le dossier. Quand une mission ou un corps déposé déclare une convention, la croiser avec la convention mesurée : une divergence nomme un trou de traçabilité même quand l'arithmétique tient. Le relevé cite alors offset ET octets par colonne comparée ; et quand un déposant ne déclare AUCUNE convention de séparateurs (cas mesuré corps 691799), l'absence prive la procédure de son point de croisement déclaré/mesuré — le dire dans la fiche au lieu de le taire. **Obligatoire au rapport :** toute colonne de montant utilisée dans un calcul y porte sa convention retenue sur une ligne dédiée, de la forme `Convention retenue : organization.csv — netEcContribution : décimale au point` — la marche arrière se relit alors depuis le rapport seul, sans réouvrir l'export.
 
 **Lecture des tableaux dans les PDF :** extraire en préservant la mise en page (ex. pdftotext -layout si un outil d'extraction est disponible) avant de lire toute valeur tabulaire ; l'extraction linéaire brute mélange les colonnes et fabrique de fausses lectures. Replacer chaque valeur sur la ligne du tableau dont elle provient avant tout calcul ; un tableau collé linéairement sans alignement vérifiable doit être déclaré illisible pour tout calcul plutôt que deviné.
 
@@ -373,6 +390,7 @@ Règles de formatage strictes :
 - Ni puces •, ni astérisques *, ni gras, ni bloc de code délimité dans le corps du rapport.
 - Renvois sources [n] placés sur des lignes distinctes de celles des valeurs contrôlées, facilitant la relecture humaine.
 - Dates réelles consultation pas placeholders génériques type « date inconnue » sauf impossibilité avérée documentée
+- Toute colonne de montant citée dans un calcul porte sa convention retenue (ligne `Convention retenue : fichier — colonne : décimale`) — voir étape 1, « Lecture des exports CSV CORDIS ».
 
 ## Contrôle qualité avant remise
 
@@ -548,7 +566,7 @@ La suite de scripts, toutes options documentées :
 - scripts/verifier_sortie_json.py — le vérificateur décrit ci-dessus (codes 0 RAS, 1 écart ou défaut, 2 erreur).
 - scripts/comparer_sorties_json.py — compare deux rendus JSON champ par champ et LOCALISE les écarts ; ligne rouge : il ne dit jamais qui a raison. Mode audit par défaut (champs rédactionnels passés sous le voile, leur nombre affiché à chaque jeu), mode strict pour la régression d'un même rendu.
 - scripts/banc-parite-ratio.py et tests/tableau-parite-ratio.json — gardiens de la loi d'arrondi dupliquée à dessein dans deux scripts (chaque script reste portable seul) : demi vers le haut en fractions exactes, en négatif par magnitude hors de zero ; le tableau doré marque où la convention diverge du round banquier de Python.
-- tests/run-publics.sh — dix-sept bancs publics sur fixtures synthétiques autoportrices (tests/fixtures/) : parité, chaînage complet, assertions arithmétiques, refus nommés, comparateur RAS et comparateur qui localise ; le dossier tests/ voyage tel quel dans une publication, sans dépendre d'aucun chemin extérieur.
+- `tests/run-publics.sh` — trente-trois bancs publics sur fixtures synthétiques autoportrices (tests/fixtures/) : parité, chaînage complet, assertions arithmétiques, refus nommés, comparateur RAS et comparateur qui localise ; B25 à B33 gardent les correctifs de la revue croisée coder+cyber du 01/01 (canonisation, regex consommées, colonne nette, cardinalités, TOCTOU, chemin ancré, en-têtes dupliqués, profondeur bornée) ; le dossier tests/ voyage tel quel dans une publication, sans dépendre d'aucun chemin extérieur.
 
 Statut des claims calculés : le statut porte le jugement éditorial, jamais l'arithmétique. Tant qu'une relecture humaine n'a pas eu lieu, un claim de calcul est rendu « undetermined / low » — ce que la machine certifie voyage séparément et prouvable : computation exacte recalculable depuis ses opérandes, rc 0 du vérificateur, empreintes des sources dans provenance. Un nombre faux mais bien formulé sortirait sinon étiqueté « solide ». Décision posée le 31/12/2026 sous mandat COMPAGNON, arbitrage rendu aux juges écrits avant mesure.
 

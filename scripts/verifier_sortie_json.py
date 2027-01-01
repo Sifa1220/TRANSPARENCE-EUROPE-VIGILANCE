@@ -75,6 +75,23 @@ def main():
         print("[ECART] structure : la racine doit être un objet JSON unique.")
         return 1
 
+    # Profondeur bornée AVANT toute traversée (revue croisée coder+cyber 01/01, F7 ; copie
+    # du comparateur à dessein — chaque script reste portable seul). Pile explicite.
+    PROFONDEUR_MAX = 500
+    pile = [(doc, 1)]
+    while pile:
+        noeud, prof = pile.pop()
+        if prof > PROFONDEUR_MAX:
+            print("[ECART] structure : profondeur JSON > %d — document hostile ou cassé,"
+                  " traversée refusée." % PROFONDEUR_MAX)
+            return 2
+        if isinstance(noeud, dict):
+            for v in noeud.values():
+                pile.append((v, prof + 1))
+        elif isinstance(noeud, list):
+            for v in noeud:
+                pile.append((v, prof + 1))
+
     ecarts = []
     ok = []
 

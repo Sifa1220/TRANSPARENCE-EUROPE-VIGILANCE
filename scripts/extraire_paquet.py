@@ -55,14 +55,17 @@ def arrondi_plus_proche(x):
 
 
 def vers_centimes(valeur, formes):
-    """(centimes:int | None si vide, raison:str|None). Vide => null jamais 0."""
+    """(centimes:int | None si vide, raison:str|None). Vide => null jamais 0.
+    `formes` est le dict {nom_forme: regex compilée} construit à la lecture de la notice :
+    une regex DÉCLARÉE par colonne est consommée (revue croisée coder+cyber du 01/01, D5),
+    repli sur REGLES_FORME quand la notice ne la porte pas. Les regex n'admettent aucun
+    signe (positifs seuls, mesure du 01/01 sur 393 353 cellules) — la branche « signe »
+    d'origine était morte depuis le second passe copilote (D1/F6a), retirée."""
     if valeur is None or valeur == "":
         return None, "vide"
-    for nom in formes:
-        rx = REGLES_FORME.get(nom)
+    for nom, rx in formes.items():
         if rx and rx.fullmatch(valeur):
-            signe = -1 if valeur.startswith("-") else 1
-            net = valeur.lstrip("-")
+            net = valeur
             if "," in net:
                 ent, _, dec = net.partition(",")
             elif "." in net and nom == "point":
@@ -71,7 +74,7 @@ def vers_centimes(valeur, formes):
                 ent, dec = net, ""
             if len(dec) > 2:
                 return None, "plus de deux décimales (surface non mesurée)"
-            return signe * (int(ent) * 100 + int((dec + "00")[:2])), None
+            return int(ent) * 100 + int((dec + "00")[:2]), None
     return None, "hors des formes admises pour cette colonne"
 
 
@@ -102,7 +105,23 @@ def lire_notice(chemin_notice):
             formes = spec.get("formes_admises")
             if not isinstance(formes, list) or not all(isinstance(x, str) and x in REGLES_FORME for x in formes):
                 raise ValueError("%s/%s : formes_admises invalides (vocabulaire {entier,virgule,point})" % (profil_nom, nom))
-            pour_col[nom] = formes
+            # Regex DÉCLARÉE consommée (revue croisée coder+cyber 01/01, D5) : la notice porte
+            # regex_entier/regex_virgule/regex_point par colonne ; si elle les porte, CE sont
+            # elles qui gouvernent — dévoyées ou invalides, refus nommé. Repli sur le dictionnaire
+            # du script quand la déclaration manque (chaque script reste portable seul).
+            rx_par_forme = {}
+            for f in formes:
+                cle_rx = {"entier": "regex_entier", "virgule": "regex_virgule", "point": "regex_point"}[f]
+                decl_r = spec.get(cle_rx)
+                if isinstance(decl_r, str) and decl_r.strip():
+                    try:
+                        rx_par_forme[f] = re.compile(decl_r)
+                    except re.error as e:
+                        raise ValueError("%s/%s : %s déclarée invalide (%s)" % (profil_nom, nom, cle_rx, e))
+                else:
+                    rx_par_forme[f] = REGLES_FORME[f]
+            pour_col[nom] = rx_par_forme
+        card = p.get("cardinalite_lignes_pour_cle") or {}
         out[cle] = {
             "nom_profil": profil_nom,
             "fichier": p["fichier"],
@@ -113,6 +132,10 @@ def lire_notice(chemin_notice):
             "id_ligne_stable": [x for x in (p.get("id_ligne_stable") or []) if isinstance(x, str)],
             "pin_sha": (p.get("pin_canonique") or {}).get("sha256"),
             "montants": pour_col,
+            # Cardinalité CONSOMMÉE (revue croisée 01/01, F2) : min/max lus de la notice au lieu
+            # des « exactement 1 » / « au moins 1 » codés en dur ; max absent = sans borne haute.
+            "card_min": card.get("min", 1),
+            "card_max": card.get("max"),
         }
     # Garde de portance (premier point du rapport Claude du 01/01, affinée par son second
     # contrôle) : EXIGÉS les calculs que l'extracteur émet (somme, ratio) ; un calcul déclaré
@@ -141,6 +164,16 @@ def sha_fichier(chemin):
     return h, os.path.getsize(chemin)
 
 
+def verifie_sha_apres_balayage(chemin, sha_attendu, nom):
+    """TOCTOU nommé (revue croisée coder+cyber 01/01, F3) : le fichier est RE-HASHÉ après
+    son balayage ; s'il a changé entre l'empreinte publiée dans le paquet et les octets
+    réellement parsés, refus nommé plutôt qu'un pin décrivant d'autres octets que ceux lus."""
+    sha2, _ = sha_fichier(chemin)
+    if sha2 != sha_attendu:
+        raise ValueError("%s : fichier changé entre empreinte et lecture (%s… puis %s…) — TOCTOU nommé"
+                         % (nom, sha_attendu[:16], sha2[:16]))
+
+
 def lire_lignes(chemin, separateur, encodage="utf-8-sig"):
     """Génératrice (ligne_physique_finale, row) ; BOM absorbé à la lecture, signalé par
     prélecture de l'appelant. ligne_num est le NOMBRE DE LIGNES PHYSIQUES consommées par
@@ -157,12 +190,14 @@ def lire_lignes(chemin, separateur, encodage="utf-8-sig"):
     precedent = rdr.line_num  # fin de (des) ligne(s) d'en-tête
     def suite():
         nonlocal precedent
-        for row in rdr:
-            debut = precedent + 1
-            fin = rdr.line_num
-            precedent = fin
-            yield debut, fin, row
-        fh.close()
+        try:
+            for row in rdr:
+                debut = precedent + 1
+                fin = rdr.line_num
+                precedent = fin
+                yield debut, fin, row
+        finally:
+            fh.close()  # review D2 (01/01) : fermeture même si l'appelant interrompt la lecture
     return entetes, suite()
 
 
@@ -173,11 +208,31 @@ def nomme_lignes(debut, fin):
     return "ligne %d" % debut if debut == fin else "lignes %d à %d" % (debut, fin)
 
 
+def chemin_ancré(dossier, nom_fichier):
+    """Chemin du fichier résolu SOUS le dossier des exports (revue croisée coder+cyber
+    01/01, F4) : un `fichier` absolu ou traversant de la notice (« /etc/passwd »,
+    « ../../x ») ne remplace plus ni ne quitte le dossier — refus nommé. realpath des
+    deux côtés pour que les symlinks ne créent pas de porte."""
+    racine = os.path.realpath(dossier)
+    chemin = os.path.realpath(os.path.join(racine, nom_fichier))
+    if chemin != racine and not chemin.startswith(racine + os.sep):
+        raise ValueError("notice : %r sort du dossier des exports (%s) — chemin ancré, refusé"
+                         % (nom_fichier, os.path.basename(dossier)))
+    return chemin
+
+
 def verifier_en_tete(entetes, attendus, fichier):
     manquant = [c for c in attendus if c not in entetes]
     if manquant:
         raise ValueError("%s : colonne(s) attendue(s) absente(s) ou de casse différente : %s"
                          % (fichier, ", ".join(manquant)))
+    # En-têtes DUPLIQUÉS refusés (revue croisée 01/01, F10) : .index() prend la première
+    # occurrence en silence ; un CSV qui répète une colonne attendue avec d'autres valeurs
+    # rendait un choix muet — désormais refus nommé.
+    dupliques = sorted({c for c in attendus if entetes.count(c) > 1})
+    if dupliques:
+        raise ValueError("%s : colonne(s) présente(s) PLUSIEURS FOIS dans l'en-tête : %s — doublon refusé"
+                         % (fichier, ", ".join(dupliques)))
 
 
 def extraire(ref, profils, dossier, id_projet):
@@ -190,9 +245,9 @@ def extraire(ref, profils, dossier, id_projet):
     projet_info = {}
     montants_project = {}
     pp = profils["project"]
-    chemin_p = os.path.join(dossier, pp["fichier"])
+    chemin_p = chemin_ancré(dossier, pp["fichier"])
     if not os.path.isfile(chemin_p):
-        raise ValueError("fichier introuvable : %s" % chemin_p)
+        raise ValueError("fichier introuvable : %s" % os.path.basename(chemin_p))
     sha_p, taille_p = sha_fichier(chemin_p)
     provenance["sha256_%s" % pp["fichier"]] = sha_p
     provenance["taille_%s" % pp["fichier"]] = taille_p
@@ -231,13 +286,19 @@ def extraire(ref, profils, dossier, id_projet):
             if raison == "hors des formes admises pour cette colonne" or (raison and raison.startswith("plus de deux")):
                 raise ValueError("%s %s colonne %s : valeur %r refusée (%s)" % (pp["fichier"], nomme_lignes(debut, fin), nom, valeur[:40], raison))
             montants_project[nom] = cents
-    if trouve != 1:
-        raise ValueError("%s : %d lignes pour l'id %s (exige exactement 1)" % (pp["fichier"], trouve, id_projet))
+    verifie_sha_apres_balayage(chemin_p, sha_p, pp["fichier"])
+    # Bornes de cardinalité lues de la notice (F2) : min/max déclarés COMPARÉS, pas juste
+    # rappelés au refus — max absent = sans borne haute.
+    cmin, cmax = pp.get("card_min", 1), pp.get("card_max")
+    if trouve < cmin or (cmax is not None and trouve > cmax):
+        raise ValueError("%s : %d lignes pour l'id %s — borne de cardinalité notice [min %s, max %s]"
+                         % (pp["fichier"], trouve, id_projet, cmin,
+                            "sans limite" if cmax is None else cmax))
 
     po = profils["organization"]
-    chemin_o = os.path.join(dossier, po["fichier"])
+    chemin_o = chemin_ancré(dossier, po["fichier"])
     if not os.path.isfile(chemin_o):
-        raise ValueError("fichier introuvable : %s" % chemin_o)
+        raise ValueError("fichier introuvable : %s" % os.path.basename(chemin_o))
     sha_o, taille_o = sha_fichier(chemin_o)
     provenance["sha256_%s" % po["fichier"]] = sha_o
     provenance["taille_%s" % po["fichier"]] = taille_o
@@ -278,8 +339,22 @@ def extraire(ref, profils, dossier, id_projet):
                 raise ValueError("%s %s colonne %s : valeur %r refusée (%s)" % (po["fichier"], nomme_lignes(debut, fin), nom, valeur[:40], raison))
             pour_part[nom] = cents
         parts.append({"lignes": (debut, fin), "identifiant_source": ident, "libellé": libelle, "montants": pour_part})
-    if not parts:
-        raise ValueError("%s : aucune ligne pour l'id %s (exige au moins 1 partenaire)" % (po["fichier"], id_projet))
+    verifie_sha_apres_balayage(chemin_o, sha_o, po["fichier"])
+    # Bornes de cardinalité lues de la notice (F2) ; « aucune ligne » reste le cas nominal
+    # du min 1, mais une borne min 2 déclarée est maintenant comparée elle aussi.
+    omin, omax = po.get("card_min", 1), po.get("card_max")
+    if len(parts) < omin or (omax is not None and len(parts) > omax):
+        raise ValueError("%s : %d ligne(s) partenaire pour l'id %s — borne de cardinalité notice [min %s, max %s]"
+                         % (po["fichier"], len(parts), id_projet, omin,
+                            "sans limite" if omax is None else omax))
+
+    # La somme des contributions nettes cherche la colonne NETTE (F1, revue croisée 01/01) :
+    # si la notice ne la déclare plus dans colonnes_a_extraire, chaque part tomberait en null
+    # silencieusement (limitation part_vide_somme) là où un refus nommé est dû.
+    if "netEcContribution" not in po["montants"]:
+        raise ValueError("%s : la somme des contributions nettes cherche la colonne netEcContribution"
+                         " que la notice ne déclare plus dans colonnes_a_extraire — refus nommé"
+                         % po["fichier"])
 
     faits = []
     net_ids = []
@@ -379,7 +454,6 @@ def extraire(ref, profils, dossier, id_projet):
 
     provenance.update({
         "date_extraction_utc": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(timespec="seconds"),
-        "sha256_notice": sha_fichier(os.environ.get("_AVI_NOTICE_PATH", "/dev/stdin"))[0] if False else None,
         "revision_notice": (ref.get("meta") or {}).get("revision"),
     })
     paquet = {"projet": projet_info.get("title") or id_projet,
@@ -423,6 +497,11 @@ def main(argv):
         paquet, avert = extraire(ref, profils, dossier, id_projet)
         paquet["provenance"]["sha256_notice"] = sha_notice
     except ValueError as e:
+        # F5 (revue croisée 01/01) : un bug interne levant ValueError se déguisait en refus
+        # de fixture — sous TE_DEBUG_REFUS=1 la trace complète accompagne le refus nommé.
+        if os.environ.get("TE_DEBUG_REFUS") == "1":
+            import traceback
+            print(traceback.format_exc(), file=sys.stderr)
         return refus(str(e))
     for a in avert:
         print("[AVERTISSEMENT] %s" % a, file=sys.stderr)
