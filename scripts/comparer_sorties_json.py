@@ -99,6 +99,27 @@ def cle_claim(claim, alias):
     return None
 
 
+def canoniser_aliases(objet, groupes):
+    """Renomme récursivement les clés variantes de chaque groupe d'alias en leur forme
+    canonique (la première du groupe). Une orthographe DÉCLARÉE alias est une différence de
+    REPRÉSENTATION ; la laisser comparer comme du contenu fabriquait des écarts entre rendus
+    qui disent la même chose (point 2 du second tour GPT du 01/01). Collision : si la forme
+    canonique existe déjà dans le dictionnaire, la variante garde son nom."""
+    if isinstance(objet, list):
+        return [canoniser_aliases(x, groupes) for x in objet]
+    if not isinstance(objet, dict):
+        return objet
+    out = {}
+    for k, v in objet.items():
+        cible = None
+        for groupe in groupes:
+            if k in groupe and groupe[0] != k and groupe[0] not in objet:
+                cible = groupe[0]
+                break
+        out[cible if cible else k] = canoniser_aliases(v, groupes)
+    return out
+
+
 def pointer(base, i_a, i_b):
     if i_a == i_b:
         return "%s/%d" % (base, i_a)
@@ -195,6 +216,11 @@ def comparer(a_path, b_path, ref_path, mode_force):
     compteur = []
     a_cmp = retirer_redactionnels(doc_a, redaction, compteur) if mode == "audit" else doc_a
     b_cmp = retirer_redactionnels(doc_b, redaction, compteur) if mode == "audit" else doc_b
+    # Canonisation des noms de champs déclarés ALIAS avant toute comparaison (second tour GPT,
+    # point 2) : « question visée » et « question_visee » sont deux écritures d'une même question
+    # entre rendus différents — la représentation ne doit pas se comparer comme du contenu.
+    a_cmp = canoniser_aliases(a_cmp, [alias])
+    b_cmp = canoniser_aliases(b_cmp, [alias])
     ignor = Ignoreur(ignores)
     ecarts = []
 
@@ -208,19 +234,61 @@ def comparer(a_path, b_path, ref_path, mode_force):
         for i, j in paires_faits:
             walk(a_cmp["established_facts"][i], b_cmp["established_facts"][j], pointer("/established_facts", i, j), ecarts, ignor)
 
+        # Aides de référence (point 1 du second tour GPT, étendu par son propre scénario) :
+        # un numéro de claim LOCAL (C7 d'un côté, C1 de l'autre) est une étiquette de
+        # REPRÉSENTATION — ni dans les claims pairés eux-mêmes, ni dans les références des
+        # hypothèses. Chaque id reconnu devient l'étiquette « porteur: » du claim sémantique
+        # résolu ; les inconnues voyagent telles quelles. Définitions AVANT la boucle de
+        # claims pour que les deux usages partagent la même étiquette.
+        mapa_a = {str(c.get("id")): i for i, c in enumerate(doc_a.get("claims") or []) if isinstance(c, dict) and c.get("id") is not None}
+        mapa_b = {str(c.get("id")): j for j, c in enumerate(doc_b.get("claims") or []) if isinstance(c, dict) and c.get("id") is not None}
+
+        def carte_refs(claims, mapping_carriere):
+            labels = {}
+            for cid, idx in mapping_carriere.items():
+                if isinstance(idx, int) and 0 <= idx < len(claims) and isinstance(claims[idx], dict):
+                    k = cle_claim(claims[idx], alias)
+                    if k is not None:
+                        labels[cid] = "porteur:" + dump_stable(k)[:60]
+            return labels
+
+        refs_a = carte_refs(a_cmp.get("claims") or [], mapa_a)
+        refs_b = carte_refs(b_cmp.get("claims") or [], mapa_b)
+
+        def normaliser_refs(objet, labels):
+            if isinstance(objet, str):
+                return labels.get(objet, objet)
+            if isinstance(objet, list):
+                return [normaliser_refs(x, labels) for x in objet]
+            if isinstance(objet, dict):
+                return {k: normaliser_refs(v, labels) for k, v in objet.items()}
+            return objet
+
         paires_claims = appairer_semantique(a_cmp, b_cmp, "claims", lambda c: cle_claim(c, alias), ecarts, "claim")
         for i, j in paires_claims:
-            walk(a_cmp["claims"][i], b_cmp["claims"][j], pointer("/claims", i, j), ecarts, ignor)
+            ca, cb = a_cmp["claims"][i], b_cmp["claims"][j]
+            ka, kb = cle_claim(ca, alias), cle_claim(cb, alias)
+            if ka is not None:
+                ca = dict(ca); ca["id"] = "porteur:" + dump_stable(ka)[:60]
+            if kb is not None:
+                cb = dict(cb); cb["id"] = "porteur:" + dump_stable(kb)[:60]
+            walk(ca, cb, pointer("/claims", i, j), ecarts, ignor)
 
         # hypotheses : groupees par la cle resolue de leur claim porteur via la carte d'alignement.
         # Les ids ne voyagent pas entre rendus differents (mesure 31/12) ; une chaine brute ou la
-        # position produirait du bruit sur chaque hypothese.
+        # position produirait du bruit sur chaque hypothese. Second tour GPT (01/01) : la
+        # comparaison finale gardait les IDS BRUTS (C7 d'un côté, C1 de l'autre pour le MÊME
+        # claim — reproduit en dissemblance) — chaque référence à un claim local devient
+        # l'étiquette du claim porteur résolu avant comparaison ; les inconnues voyagent telles
+        # quelles, l'ordre des listes reste comparé.
         align, align_inv = {}, {}
         for i, j in paires_claims:
             align[i] = j
             align_inv[j] = i
 
-        def groupes_hyp(doc, claims, mapping_carriere):
+        # mapa_*, carte_refs et normaliser_refs sont définies plus haut (avant la boucle de
+        # claims) : les deux usages partagent la même étiquette « porteur: ».
+        def prep_hyp(doc, claims, mapping_carriere, labels):
             g = {}
             for i, h in enumerate(doc.get("hypotheses") or []):
                 if not isinstance(h, dict):
@@ -228,17 +296,12 @@ def comparer(a_path, b_path, ref_path, mode_force):
                     continue
                 cid = str(h.get("claim_id"))
                 carriere = mapping_carriere.get(cid)
-                if carriere is None:
-                    cle_g = "CARTE-INCONNU"
-                else:
-                    cle_g = dump_stable(cle_claim(claims[carriere], alias))
-                g.setdefault(cle_g, []).append((i, dump_stable(h)))
+                cle_g = "CARTE-INCONNU" if carriere is None else dump_stable(cle_claim(claims[carriere], alias))
+                g.setdefault(cle_g, []).append((i, dump_stable(normaliser_refs(h, labels))))
             return g
 
-        mapa_a = {str(c.get("id")): i for i, c in enumerate(doc_a.get("claims") or []) if isinstance(c, dict) and c.get("id") is not None}
-        mapa_b = {str(c.get("id")): j for j, c in enumerate(doc_b.get("claims") or []) if isinstance(c, dict) and c.get("id") is not None}
-        ga = groupes_hyp(a_cmp, a_cmp.get("claims") or [], mapa_a)
-        gb = groupes_hyp(b_cmp, b_cmp.get("claims") or [], mapa_b)
+        ga = prep_hyp(a_cmp, a_cmp.get("claims") or [], mapa_a, refs_a)
+        gb = prep_hyp(b_cmp, b_cmp.get("claims") or [], mapa_b, refs_b)
         for cle_g in sorted(set(ga) | set(gb)):
             da = [x for _, x in ga.get(cle_g, [])]
             db = [x for _, x in gb.get(cle_g, [])]

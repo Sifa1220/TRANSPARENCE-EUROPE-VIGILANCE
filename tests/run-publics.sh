@@ -350,8 +350,11 @@ else
     fail "B17-garde-python-311" "rc=$rc_17 sortie=$stderr_b17"
 fi
 
-# B18 — alias de questions du comparateur (point 2 du rapport GPT du 01/01) : memes textes
-#       sous deux orthographes de champ alias → les claims s'apparient, ZERO solo sur /claims.
+# B18 — alias de questions, DEUX JAMBES (point 2 du second tour GPT du 01/01) : l'orthographe
+#       d'un champ déclaré alias est une différence de REPRÉSENTATION → comparaison RAS ; un vrai
+#       contenu différent → écart nommé. Jambe a : mêmes textes sous « question visée » et
+#       « question_visee », computation retirée pour forcer le repli sur les alias. Jambe b :
+#       même document pairé, UN contenu réel changé côté B (valeur d'un fait établi).
 python3 - "$TMP/paquet.json" <<'PY'
 import json, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
@@ -364,14 +367,25 @@ b = json.loads(json.dumps(d))
 for c in b["claims"]:
     c["question_visee"] = c.pop("question visée")
 json.dump(b, open(sys.argv[1] + ".aliasB", "w", encoding="utf-8"), ensure_ascii=False)
+c2 = json.loads(json.dumps(d))
+for f in c2["established_facts"]:
+    if isinstance(f.get("value_cents"), int):
+        f["value_cents"] += 1
+        break
+json.dump(c2, open(sys.argv[1] + ".contenuB", "w", encoding="utf-8"), ensure_ascii=False)
 PY
 python3 "$SCR/comparer_sorties_json.py" "$TMP/paquet.json.aliasA" "$TMP/paquet.json.aliasB" "$RACINE/REFERENTIEL.json" \
-    > "$TMP/cmp-alias.out" 2>&1
-solos_alias=$(grep -c '/claims/[0-9]* (dans' "$TMP/cmp-alias.out")
-if [ "$solos_alias" -eq 0 ]; then
-    pass "B18-alias-de-questions apparies sans solo"
+    > "$TMP/cmp-alias.out" 2>&1; rc_alias=$?
+ras_alias=$(grep -c '^\[RAS\]' "$TMP/cmp-alias.out")
+ecarts_alias=$(grep -c '^\[ÉCART' "$TMP/cmp-alias.out")
+python3 "$SCR/comparer_sorties_json.py" "$TMP/paquet.json" "$TMP/paquet.json.contenuB" "$RACINE/REFERENTIEL.json" \
+    > "$TMP/cmp-contenu.out" 2>&1; rc_contenu=$?
+ecarts_contenu=$(grep -c '^\[ÉCART' "$TMP/cmp-contenu.out")
+if [ "$rc_alias" -eq 0 ] && [ "$ras_alias" -eq 1 ] && [ "$ecarts_alias" -eq 0 ] \
+   && [ "$rc_contenu" -eq 1 ] && [ "$ecarts_contenu" -ge 1 ]; then
+    pass "B18-alias-representation-vs-contenu alias=RAS / contenu=$ecarts_contenu écart(s) nommé(s)"
 else
-    fail "B18-alias-de-questions" "$solos solo(s) sur /claims : $(grep -m2 'présente seulement' "$TMP/cmp-alias.out")"
+    fail "B18-alias-representation-vs-contenu" "alias rc=$rc_alias ras=$ras_alias ecarts=$ecarts_alias / contenu rc=$rc_contenu ecarts=$ecarts_contenu"
 fi
 
 # B19 — BOM sur les deux fichiers (point 1 du rapport GPT) : lecture utf-8-sig effective même
@@ -434,6 +448,62 @@ if [ "$rc_rev" -eq 0 ] && [ "$rev_reelle" = "1.1.0" ] && [ "$rev_999" = "9.9.9" 
     pass "B21-revision-de-la-notice lue et nommée ($rev_reelle puis $rev_999)"
 else
     fail "B21-revision-de-la-notice" "rc=$rc_rev reelle=$rev_reelle attendue=1.1.0 / 999=$rev_999 attendu=9.9.9"
+fi
+
+# B22 — références des hypothèses normalisées par la carte d'appariement (point 1 du second
+#       tour GPT) : le MÊME claim cité C1 d'un côté et C9 de l'autre → RAS ; les ids bruts ne
+#       fabriquent plus de dissemblance entre rendus qui désignent le même porteur.
+python3 - "$TMP/paquet.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+somme_id = next(c["id"] for c in d["claims"]
+                if isinstance(c.get("computation"), dict) and c["computation"]["operation"] == "somme")
+a = json.loads(json.dumps(d))
+b = json.loads(json.dumps(d))
+for c in b["claims"]:
+    if c.get("id") == somme_id:
+        c["id"] = "C9"
+hyp = [{"hypothesis": "La somme des parts nettes retombe-t-elle sur le plafond ?", "claim_id": None}]
+a["hypotheses"] = [dict(h, claim_id=somme_id) for h in hyp]
+b["hypotheses"] = [dict(h, claim_id="C9") for h in hyp]
+json.dump(a, open(sys.argv[1] + ".hypA", "w", encoding="utf-8"), ensure_ascii=False)
+json.dump(b, open(sys.argv[1] + ".hypB", "w", encoding="utf-8"), ensure_ascii=False)
+print("A cite %s, B cite C9 pour le meme claim semantique" % somme_id)
+PY
+python3 "$SCR/comparer_sorties_json.py" "$TMP/paquet.json.hypA" "$TMP/paquet.json.hypB" "$RACINE/REFERENTIEL.json" \
+    > "$TMP/cmp-hyp.out" 2>&1; rc_hyp=$?
+ras_hyp=$(grep -c '^\[RAS\]' "$TMP/cmp-hyp.out")
+if [ "$rc_hyp" -eq 0 ] && [ "$ras_hyp" -eq 1 ]; then
+    pass "B22-references-des-hypotheses C1=C9 sans dissemblance"
+else
+    fail "B22-references-des-hypotheses" "rc=$rc_hyp ras=$ras_hyp $(grep -m1 'ÉCART' "$TMP/cmp-hyp.out" | cut -c1-100)"
+fi
+
+# B23 — déclarations CONSOMMÉES par l'extracteur (remarque du second tour GPT) : la question et
+#       le préfixe d'opérandes changés dans une copie de la notice doivent SORTIR dans le paquet.
+python3 - "$RACINE/REFERENTIEL.json" "$TMP" <<'PY'
+import json, sys
+ref = json.load(open(sys.argv[1], encoding="utf-8"))
+for e in ref["computations_par_defaut"]["cordis_h2020"]:
+    if e.get("cle") == "somme_nettes":
+        e["question_visée"] = "Question consommee par le banc ?"
+        e["operands_prefix"] = "xref:"
+json.dump(ref, open(sys.argv[2] + "/notice-consommee.json", "w", encoding="utf-8"), ensure_ascii=False)
+PY
+python3 "$SCR/extraire_paquet.py" "$TMP/notice-consommee.json" "$ICI/fixtures" 900000001 \
+    > "$TMP/paquet-consomme.json" 2>/dev/null; rc_conso=$?
+consommation=$(python3 - "$TMP/paquet-consomme.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+q = any(c.get("question visée") == "Question consommee par le banc ?" for c in d["claims"])
+p = any(str(f.get("id", "")).startswith("xref:") for f in d["established_facts"])
+print("%s/%s" % ("ok" if q else "KO-question", "ok" if p else "KO-prefixe"))
+PY
+)
+if [ "$rc_conso" -eq 0 ] && [ "$consommation" = "ok/ok" ]; then
+    pass "B23-declarations-consommees question et prefixe viennent de la notice"
+else
+    fail "B23-declarations-consommees" "rc=$rc_conso $consommation"
 fi
 
 echo "---"

@@ -294,10 +294,15 @@ def extraire(ref, profils, dossier, id_projet):
     # operands_prefix de la notice. Inverser les lignes d'un CSV ne déplace plus aucun fait
     # ni aucun opérande ; un doublon d'identifiant source devient un refus nommé. La
     # convention F1, F2… demeure pour les rendus rédigés à la main.
+    # Déclarations CONSOMMÉES (remarque du second tour GPT, 01/01) : operands_prefix et les
+    # questions viennent de la notice, plus du code — ce que la notice déclare est ce qui sort.
+    decls = {e.get("cle"): e for e in ((ref.get("computations_par_defaut") or {}).get("cordis_h2020") or []) if isinstance(e, dict)}
+    prefix_net = (decls.get("somme_nettes") or {}).get("operands_prefix") or "net:"
+
     vus = set()
     for indice, fait in enumerate(faits):
         p = fait["part"]
-        ident = "net:" + p["identifiant_source"]
+        ident = prefix_net + p["identifiant_source"]
         if ident in vus:
             raise ValueError("%s : deux partenaires même identifiant source (%s) — ids stables en collision" % (po["fichier"], p["identifiant_source"]))
         vus.add(ident)
@@ -350,7 +355,9 @@ def extraire(ref, profils, dossier, id_projet):
                             "consequence": "aucune somme rendue — la politique null de la notice interdit de calculer une opération dont un opérande est null ; jamais de 0 silencieux, relecture humaine pour compléter"})
     elif len(nets_valides) >= 2:
         somme_clair = sum(int(fait["value_cents"]) for fait in nets_valides)
-        ajouter_claim("somme", net_ids, somme_clair, "La somme des contributions nettes retombe-t-elle sur le plafond ?")
+        ajouter_claim("somme", net_ids, somme_clair,
+                      (decls.get("somme_nettes") or {}).get("question_visée")
+                      or "La somme des contributions nettes retombe-t-elle sur le plafond ?")
     else:
         limitations.append({"check": "partenaire_unique_somme", "reason": "un seul partenaire renseigné (%s) — la somme d'un opérande unique n'est pas rendue" % (nets_valides[0]["id"] if nets_valides else "?"),
                             "consequence": "omission nommée, jamais silencieuse (second cas du rapport copilote GitHub du 01/01)"})
@@ -362,7 +369,9 @@ def extraire(ref, profils, dossier, id_projet):
         limitations.append({"check": "diviseur_nul", "reason": "totalCost = 0 centimes", "consequence": "ratio non calculé (division par zéro refusée)"})
     else:
         ratio_clair = arrondi_plus_proche(Fraction(plafond * 100, cout_total))
-        ajouter_claim("ratio", [fait_plafond_id, fait_cout_id], ratio_clair, "Quelle part du coût total tient le plafond UE ?")
+        ajouter_claim("ratio", [fait_plafond_id, fait_cout_id], ratio_clair,
+                      (decls.get("ratio_plafond_cout_total") or {}).get("question_visée")
+                      or "Quelle part du coût total tient le plafond UE ?")
 
     limitations.insert(0, {"check": "veracite_des_donnees",
                            "reason": "le paquet certifie la fidélité de lecture et l'arithmétique locale, pas la véracité des données publiées par l'administration",
