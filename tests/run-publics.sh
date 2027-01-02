@@ -872,6 +872,26 @@ else
     fail "B40-typage-strict" "verif rc=$rc_40a cmp rc=$rc_40b a=$(head -2 \"$TMP/verif-b40a.out\") b=$(head -2 \"$TMP/cmp-b40.out\")"
 fi
 
+# B41 — null explicite non confondu avec absence (v1.8.3, second retour copilote relayé par Fabrice) :
+#       claims/hypotheses/limitations à null = défauts nommés NoneType au vérificateur et écart nommé
+#       au comparateur contre une géométrie saine vide ; faux RAS null ≡ [] reproduit AVANT correctif.
+python3 - "$TMP/null-a.json" "$TMP/null-b.json" <<'PY'
+import json, sys
+faits = [{"id": "F1", "value_cents": 10, "evidence": {"source_id": "S1", "locator": "ligne 1"}}]
+json.dump({"established_facts": faits, "claims": None, "hypotheses": None,
+           "limitations": None}, open(sys.argv[1], "w"))
+json.dump({"established_facts": faits, "claims": [], "hypotheses": [],
+           "limitations": []}, open(sys.argv[2], "w"))
+PY
+python3 "$SCR/verifier_sortie_json.py" "$TMP/null-a.json" > "$TMP/verif-b41a.out" 2>&1; rc_41a=$?
+python3 "$SCR/comparer_sorties_json.py" "$TMP/null-a.json" "$TMP/null-b.json" > "$TMP/cmp-b41.out" 2>&1; rc_41b=$?
+if [ "$rc_41a" -eq 1 ] && grep -q 'NoneType' "$TMP/verif-b41a.out" \
+   && [ "$rc_41b" -ne 0 ] && grep -q 'attendu liste' "$TMP/cmp-b41.out"; then
+    pass "B41-null-explicite defauts-nommes verif+comparateur"
+else
+    fail "B41-null-explicite" "verif rc=$rc_41a cmp rc=$rc_41b a=$(head -2 \"$TMP/verif-b41a.out\") b=$(head -2 \"$TMP/cmp-b41.out\")"
+fi
+
 echo "---"
 if [ "$N_ECHECS" -eq 0 ]; then
     echo "BILAN : tous les bancs publics passent."

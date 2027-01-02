@@ -154,10 +154,12 @@ def main():
     # hypothèse visant un claim inexistant tombe en écart, rien ne passe muet par cette
     # porte. Typage strict depuis le rapport copilote du 02/01/2027 (défaut reproduit puis
     # corrigé) : l'état « zéro parole » est réservé à absent ou liste vide ; tout autre
-    # type non-liste ({}, texte, nombre…) est un défaut nommé, jamais un silence.
+    # type non-liste ({}, texte, nombre…) est un défaut nommé, jamais un silence. Second
+    # passage copilote du même jour (faux RAS null reproduit puis corrigé) : null EXPLICITE
+    # n'est pas absent — il tombe en défaut nommé NoneType comme les autres types non-listes.
     claims_ids = set()
     cl = doc.get("claims")
-    if cl is None or (isinstance(cl, list) and not cl):
+    if "claims" not in doc or (isinstance(cl, list) and not cl):
         ok.append("claims[] absent ou liste vide — état déclaré de la notice extracteur "
                   "(zéro parole tant qu'aucune oracle n'est citée) ; aucune affirmation à "
                   "contrôler ici.")
@@ -219,7 +221,7 @@ def main():
 
     # --- hypotheses[] -----------------------------------------------------------
     hy = doc.get("hypotheses")
-    if hy is not None and not isinstance(hy, list):
+    if "hypotheses" in doc and not isinstance(hy, list):
         defaut("hypotheses : type attendu liste, reçu %s — un type présent non-liste est un "
                "défaut nommé, plus jamais ignoré en silence (rapport copilote 02/01/2027)."
                % type(hy).__name__)
@@ -255,7 +257,7 @@ def main():
 
     # --- limitations[] ------------------------------------------------------------
     lim = doc.get("limitations")
-    if lim is not None and not isinstance(lim, list):
+    if "limitations" in doc and not isinstance(lim, list):
         defaut("limitations : type attendu liste, reçu %s — un type présent non-liste est un "
                "défaut nommé, plus jamais ignoré en silence (rapport copilote 02/01/2027)."
                % type(lim).__name__)

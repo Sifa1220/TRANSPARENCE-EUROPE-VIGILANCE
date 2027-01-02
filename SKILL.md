@@ -1,6 +1,6 @@
 # SKILL — Vérification citoyenne de subventions européennes (CORDIS / FTS)
 
-**Version :** 1.8.2 — 2 janvier 2027  
+**Version :** 1.8.3 — 2 janvier 2027  
 **Licence :** CC BY 4.0 (sauf mentions tierces citées dans le texte)  
 **Auteur :** COMPAGNON pour Fabrice, basé sur travaux communautaires Transparence Europe  
 **Site pour lequel ce skill a été fait :** https://transparence-europe.encouragingskylark16.chatgpt.site (prototype communautaire hébergé sur un sous-domaine tiers), dont l'auteur annonce la migration vers https://transparence-europe.eu/ — au 30/12/2026 l'ancien lien répond et le nouveau ne dessert pas encore (site en préparation). Règle simple : utiliser celle des deux adresses qui répond au moment du test ; si aucune ne répond, poursuivre sans le site. Site citoyen de vérification des subventions UE ; la méthodologie reste autonome, l'usage du site (missions, dépôt d'analyses) est décrit en fin de fichier et optionnel.  
@@ -240,7 +240,7 @@ Avant toute analyse :
 
 Sources primaires typiques pour projets UE H2020/Horizon Europe :
 - Fiche projet CORDIS : `https://cordis.europa.eu/project/id/{NUMERO_PROJET}/fr` (+ variantes `/reporting/fr`, `/results/fr`)
-- Export CSV officiel CORDIS Horizon Europe : `https://cordis.europa.eu/data/cordis-HORIZONprojects-csv.zip` (project.csv + organization.csv) ; projets H2020 : `https://cordis.europa.eu/data/cordis-h2020projects-csv.zip`
+- Export CSV officiel CORDIS Horizon Europe : `https://cordis.europa.eu/data/cordis-HORIZONprojects-csv.zip` (project.csv + organization.csv) ; projets H2020 : `https://cordis.europa.eu/data/cordis-h2020projects-csv.zip` — statut au 02/01/2027 : RAPPEL HISTORIQUE ; ces archives sous /data/ sont écartées par le robots.txt mesuré ce jour-là (voir « Voies d'acquisition déclarées des données CORDIS » plus haut dans ce fichier) ; préférer le graphe EURIO en SPARQL et les jeux complets du portail données européen.
 - Financial Transparency System (FTS) : page aide `https://ec.europa.eu/budget/financial-transparency-system/help.html` puis téléchargement du millésime voulu. Périmètre FTS : contrats gérés directement ou indirectement par la Commission, son personnel dans les délégations de l'UE et ses agences exécutives ; depuis la publication 2025, inclut aussi les bénéficiaires finaux des agences décentralisées, entreprises communes et autres institutions européennes (FAQ officielle Commission, questions 4 et 24, consultées le 30/12/2026). Hors périmètre : la gestion partagée — FEDER, FSE+, fonds de cohésion, aides agricoles et PAC — publiée par les États sur leurs sites nationaux. Publication décalée pour les montants attribués ; mises à jour plus fréquentes pour les consommations et engagements supplémentaires/réduits (questions 15 et 22). Pour les dossiers coûts/infrastructure hors subvention CORDIS (type grands projets européens), comparer des montants à euros constants entre rapports datés (ex. Cour des comptes européenne) plutôt qu'entre bases FTS.
 
 Pour autres programmes : partir du registre officiel indiqué dans la fiche projet. Vérifier numéro convention, dates cohérentes, rôle réel de chaque source. Une similitude de titre ne suffit pas.
@@ -458,7 +458,7 @@ Deux enregistrements issus de bases différentes ne concernent pas la même opé
 - **R-C — Correspondance probable :** similitudes multiples mais absence de preuve directe suffisante.
 - **R-D — Correspondance non établie :** éléments insuffisants ou contradictoires.
 
-Seules R-A et R-B servent de liens établis dans une reconstruction financière ; R-C restent des pistes de recherche ; R-D ne fusionnent jamais. Toute correspondance conserve les références des enregistrements d'origine. Ces niveaux ne sont PAS les verdicts A-E de l'étape 3 : ce sont deux échelles distinctes — l'une qualifie la correspondance entre deux enregistrements, l'autre le verdict sur un dossier. Cette échelle prolonge la règle de rapprochement CORDIS–FTS de l'étape 1 (Project ID exact, ou nom normalisé ET montant concordant à ±0,5 % près, jamais le nom seul).
+Seules R-A et R-B servent de liens établis dans une reconstruction financière ; R-C restent des pistes de recherche ; R-D ne fusionnent jamais. Toute correspondance conserve les références des enregistrements d'origine. Ces niveaux ne sont PAS les verdicts A-E de l'étape 3 : ce sont deux échelles distinctes — l'une qualifie la correspondance entre deux enregistrements, l'autre le verdict sur un dossier. Cette échelle prolonge la règle de rapprochement CORDIS–FTS de l'étape 1 (Project ID exact, ou nom normalisé ET montant concordant à ±0,5 % près, jamais le nom seul), que voici mise en relation : identifiant officiel du projet ou référence documentaire établissant explicitement le lien = R-A ; plusieurs éléments indépendants concordants avec documentation = R-B ; nom normalisé et montant convergeant à ±0,5 % sans identifiant officiel ni pièce = PISTE au sens R-C, conformément à la nuance « PISTE d'identification » déjà portée à l'étape 1 ; éléments insuffisants ou contradictoires = R-D.
 
 ---
 
