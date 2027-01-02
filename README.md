@@ -2,7 +2,7 @@
 
 **Licence :** CC BY 4.0 (hors libellés et schémas tiers cités)  
 **Auteur :** COMPAGNON pour Fabrice, basé sur les travaux communautaires Transparence Europe  
-**Version :** 1.8.0 — 2 janvier 2027
+**Version :** 1.8.1 — 2 janvier 2027
 
 ---
 
@@ -72,7 +72,12 @@ Pour workflows batch scriptés : charger SKILL.md comme system prompt et passer 
 | Position d'enquête aero-te | Comparer juste, établir les faits, dire la non-concordance ; ligne faits/juridique ; gabarit sans blâme |
 | Protocole de généalogie | Fiche à maillons horodatés du minerai au déposant (annexe optionnelle) |
 | Marche arrière | Contre-passager : remonter un chiffre publié jusqu'à sa borne basse (annexe optionnelle) |
-| Étapes 0 à 6 | Contrôle accès → faits traçables → explications ordinaires → avis gradué confiance → calculs transparents → rapprochements objectifs/livrables → pertinence limites alternatives |
+| Étapes 0 à 6 | Contrôle accès → faits traçables → explications ordinaires → avis gradué confiance → calculs transparents → rapprochements objectifs/livrables/résultats → pertinence limites alternatives |
+| Sélection des sources selon la nature du dossier | Onze orientations de recherche selon la question posée ; statut technique du catalogue distinct de la qualification d'accès de l'étape 0 |
+| Catalogue documentaire des sources | Fiche commune de qualification aux cinq statuts nommés (IDENTIFIE … INDISPONIBLE) ; voies internationales déclarées (IATI, OCDE CRS, TOSSD, OCHA FTS, financeurs étrangers, banques multilatérales, Ukraine, TED Open Data) au statut IDENTIFIE jusqu'à sonde nominative |
+| Traçabilité financière à huit niveaux | Origine → Décision → Engagement → Transfert → Réception → Utilisation → Paiement → Résultat ; complément des comparaisons des étapes 1, 4 et 5 |
+| Niveaux de correspondance R-A à R-D | Échelle de rapprochement entre enregistrements distincte des verdicts A-E ; seules R-A/R-B sont des liens établis |
+| Limites de la traçabilité des financements | Six états d'information ; principe directeur « Ne jamais prétendre avoir suivi l'argent plus loin que les preuves ne le permettent. » |
 | Formatage sortie | Rapport complet sans borne dure ; cible souple ~3 500 caractères liens compris, la structure obligatoire prime ; plancher structurel mesuré 4 233 si corps entièrement bloqué |
 | Contrôle qualité avant remise | Relecture au disque et grep mécanique de fragments suspects avant commit ou dépôt ; sans shell, même motif en relecture visuelle ligne à ligne |
 | Règles éthiques absolues | Ne jamais inventer / ne pas nommer de personne physique / ne pas déduire une faute d'une donnée absente / montrer les calculs étape par étape… |
@@ -84,7 +89,7 @@ Pour workflows batch scriptés : charger SKILL.md comme system prompt et passer 
 | Voies externes si écart persiste | Décision humaine seule après cas D documenté ; OLAF anonyme possible, EPPO : déclarant identifié, conséquences personnelles possibles |
 | Signaler un problème dans ce skill | Issues réservées aux problèmes du skill lui-même, pas pour contester un rapport déposé |
 | Sortie JSON pour pipeline *(optionnel)* | Mode de remise machine : centimes entiers, null jamais 0, claims étiquetés, computation étiqueté pour les calculs, hypothèses à deux faces ; le pipeline recalcule, dérive la catégorie et affiche ; script de vérification locale facultatif |
-| Options documentées — notice vivante et scripts *(optionnel)* | Notice REFERENTIEL.json : conventions mesurées par source et par colonne, épingles sha avec régime hors-pin nommé, modes de comparaison, table dorée de l'arrondi ; extracteur piloté par la notice, comparateur qui localise sans trancher, gardien de parité ; trente-neuf bancs publics sur fixtures synthétiques ; rien d'obligatoire |
+| Options documentées — notice vivante et scripts *(optionnel)* | Notice REFERENTIEL.json : conventions mesurées par source et par colonne, épingles sha avec régime hors-pin nommé, modes de comparaison, table dorée de l'arrondi ; extracteur piloté par la notice, comparateur qui localise sans trancher, gardien de parité ; quarante bancs publics sur fixtures synthétiques ; rien d'obligatoire |
 
 Détails complets dans `SKILL.md`.
 

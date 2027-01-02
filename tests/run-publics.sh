@@ -851,6 +851,27 @@ else
     fail "B39-zero-parole" "a rc=$rc_39a b rc=$rc_39b a=$(head -2 \"$TMP/verif-b39a.out\") b=$(head -2 \"$TMP/verif-b39b.out\")"
 fi
 
+# B40 — typage strict des listes (v1.7.12, rapport copilote du 02/01/2027 relayé par Fabrice) :
+#       claims/hypotheses/limitations présents mais non-liste = défauts nommés rc 1 au
+#       vérificateur ; au comparateur, une structure mal typée contre une géométrie saine vide
+#       donne écart nommé — plus jamais d'équivalence silencieuse {} ≡ [] ni de faux RAS.
+python3 - "$TMP/type-a.json" "$TMP/type-b.json" <<'PY'
+import json, sys
+faits = [{"id": "F1", "value_cents": 10, "evidence": {"source_id": "S1", "locator": "ligne 1"}}]
+json.dump({"established_facts": faits, "claims": {}, "hypotheses": "x",
+           "limitations": 42}, open(sys.argv[1], "w"))                   # trois types mal formés
+json.dump({"established_facts": faits, "claims": [],
+           "hypotheses": [], "limitations": []}, open(sys.argv[2], "w"))  # géométrie saine vide
+PY
+python3 "$SCR/verifier_sortie_json.py" "$TMP/type-a.json" > "$TMP/verif-b40a.out" 2>&1; rc_40a=$?
+python3 "$SCR/comparer_sorties_json.py" "$TMP/type-a.json" "$TMP/type-b.json" > "$TMP/cmp-b40.out" 2>&1; rc_40b=$?
+if [ "$rc_40a" -eq 1 ] && grep -q 'type attendu liste' "$TMP/verif-b40a.out" \
+   && [ "$rc_40b" -ne 0 ] && grep -q 'attendu liste' "$TMP/cmp-b40.out"; then
+    pass "B40-typage-strict defauts-nommes verif+comparateur"
+else
+    fail "B40-typage-strict" "verif rc=$rc_40a cmp rc=$rc_40b a=$(head -2 \"$TMP/verif-b40a.out\") b=$(head -2 \"$TMP/cmp-b40.out\")"
+fi
+
 echo "---"
 if [ "$N_ECHECS" -eq 0 ]; then
     echo "BILAN : tous les bancs publics passent."

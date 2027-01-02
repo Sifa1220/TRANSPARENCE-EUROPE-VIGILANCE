@@ -49,6 +49,9 @@ tout refaire depuis la fiche sans l'auteur.
 ## Gabarit minimal (copier sous ce titre par dossier)
 ```
 DOSSIER : {reference} — {acronyme}
+   Chaque maillon porte son quadruple obligatoire :
+   QUI : {rôle} | QUAND : {date et heure} | COMMANDE : {commande} | PREUVE : {référence ou empreinte}
+   (les champs saillants ci-dessous complètent ce quadruple ; un champ absent se nomme « Non disponible », il ne se tait pas)
 1. MINERAI    : {nom export} | {taille} o | sha256 {hash} | téléchargé {AAAA-MM-JJ HH:MM} par {rôle ou pseudonyme} | objet : {nature} | source : {URL officielle}
 2. INSTANTANÉ : {chemin cache anonymisé} | {taille} o | sha256 {hash} | mtime {AAAA-MM-JJ HH:MM} (info secondaire)
 3. FILTRE     : {commande} | pattern {…} | {N} lignes retenues
