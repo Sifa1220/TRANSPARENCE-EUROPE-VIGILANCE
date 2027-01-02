@@ -8,7 +8,8 @@ Il relit un objet JSON rendu par l'IA, recalcule ce qui est vérifiable et signa
 Le rédacteur montre toujours ses calculs ; ce script vérifie qu'ils tombent juste.
 
 Usage  : python3 verifier_sortie_json.py <fichier.json>
-Sortie : 0 = aucun écart signalé ; 1 = au moins un écart ou défaut ; 2 = erreur d'usage ou de lecture.
+Sortie : 0 = aucun écart signalé ; 1 = au moins un écart ou défaut ; 2 = erreur d'usage,
+de lecture ou de structure (type inattendu, v1.8.5).
 
 Ce que le script vérifie :
   - structure : established_facts[] présent et formé ; claims[] formé quand il porte des
@@ -37,6 +38,11 @@ Ajout pur (DEC-0025) : remplace rien, naît de la seconde proposition externe du
 Retouches du même soir après revue gemini-agy (verdict CONFORME AVEC RÉSERVES, echange/
 revue-te-v164-3112/) : D1 result_cents null rendu en écart propre au lieu d'un plantage,
 D2 ratio passé aux fractions exactes, D3 double-signalement des champs *_cents retiré.
+Retouche du 02/01/2027 (premier retour Claude relayé par Fabrice sur la tête v1.8.4, tri
+E-tri-claude-v184-0201.md, reproduction E-repro-claude-v184.log avant correctif) : filet
+global try/except TypeError en refus nommé rc 2 (convention B38 élargie) + bilan comptant
+les claims « calculation » sans bloc computation (« N calcul(s) non vérifié(s) », rc
+inchangé — computation est documenté facultatif).
 Vitesse : rapide — analyse statique d'un petit fichier JSON, à la demande.
 """
 
@@ -276,8 +282,18 @@ def main():
     for ligne in ecarts:
         print("  [ECART] %s" % ligne)
     n_calc = sum(1 for c in (cl or []) if isinstance(c, dict) and c.get("computation"))
-    print("Bilan : %d écart(s), %d computation(s) recalculée(s), %d fait(s) en réserve d'opérandes."
-          % (len(ecarts), n_calc, len(faits)))
+    # Claims MUETS du calcul (retour Claude relayé par Fabrice 02/01/2027, grief reproduit
+    # avant correctif — sonde 3b du tri E-repro-claude-v184-0201.md) : un claim étiqueté
+    # calculation sans bloc computation ne sera jamais recalculé ; computation étant documenté
+    # FACULTATIF le rc ne bouge pas, mais le bilan nomme les non-vérifiés au lieu du silence.
+    n_muets = sum(1 for c in (cl or []) if isinstance(c, dict)
+                  and c.get("label") == "calculation" and c.get("computation") is None)
+    ligne_bilan = ("Bilan : %d écart(s), %d computation(s) recalculée(s), %d fait(s) en réserve d'opérandes."
+                   % (len(ecarts), n_calc, len(faits)))
+    if n_muets:
+        ligne_bilan += (" ; %d calcul(s) étiquetés calculation sans bloc computation — non vérifié(s)"
+                        " (computation est facultatif, rien ici ne les contrôle)." % n_muets)
+    print(ligne_bilan)
     if ecarts:
         print("Verdict : ECARTS SIGNALES — le rédacteur doit réparer ou nommer.")
         return 1
@@ -348,4 +364,14 @@ def verifier_computation(cid, claim, comp, faits, defaut):
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except TypeError as e:
+        # Filet global (retour Claude relayé par Fabrice 02/01/2027, grief reproduit avant
+        # correctif) : toute valeur non hachable (liste, objet) atteignant un test
+        # d'appartenance — LABELS, STATUTS, CONFIANCES, OPERATIONS, claims_ids, faits —
+        # levait une traceback brute en rc 1 là où le dépôt s'impose partout ailleurs
+        # « refus nommé rc 2 » (convention B38 pour les entrées illisibles). Le filet nomme
+        # la classe de défaut, pas le champ fautif : la cause peut être l'un de ces tests.
+        print("[ECART] structure : type inattendu (%s)" % e)
+        sys.exit(2)

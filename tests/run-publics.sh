@@ -892,6 +892,48 @@ else
     fail "B41-null-explicite" "verif rc=$rc_41a cmp rc=$rc_41b a=$(head -2 \"$TMP/verif-b41a.out\") b=$(head -2 \"$TMP/cmp-b41.out\")"
 fi
 
+# B42 — type inattendu au lieu de texte : refus nommé rc 2 (v1.8.5, premier retour Claude
+#       relayé par Fabrice sur la tête v1.8.4) : label à une liste = TypeError brut rc 1
+#       avant correctif (reproduit, journal E-repro-claude-v184.log) ; depuis, filet global
+#       try/except TypeError → [ECART] structure nommé rc 2, convention B38 élargie.
+python3 - "$TMP/type-a.json" <<'PY'
+import json, sys
+faits = [{"id": "F1", "value_cents": 10, "evidence": {"source_id": "S1", "locator": "ligne 1"}}]
+json.dump({"established_facts": faits,
+           "claims": [{"id": "C1", "label": ["x"], "status": "confirmed", "confidence": "low",
+                       "question visée": "probe B42", "text": "t",
+                       "evidence": {"source_id": "S1", "locator": "l"},
+                       "computation": {"operation": "somme", "operands": ["F1"], "result_cents": 10}}]},
+          open(sys.argv[1], "w"))
+PY
+python3 "$SCR/verifier_sortie_json.py" "$TMP/type-a.json" > "$TMP/verif-b42.out" 2>&1; rc_42=$?
+if [ "$rc_42" -eq 2 ] && grep -q 'type inattendu' "$TMP/verif-b42.out"; then
+    pass "B42-type-inattendu refus-nomme-rc2"
+else
+    fail "B42-type-inattendu" "rc=$rc_42 sortie=$(head -2 \"$TMP/verif-b42.out\")"
+fi
+
+# B43 — claim étiqueté calculation SANS bloc computation : le bilan doit nommer les calculs
+#       non vérifiés (v1.8.5, même retour) ; computation retirée à un claim sain = RAS muet
+#       reproduit AVANT correctif (sonde 3b du tri), depuis « N calcul(s) non vérifié(s) »
+#       au bilan. rc reste 0 : computation est documenté facultatif — on éclaire, on ne durcit pas.
+python3 - "$TMP/paquet-b43.json" <<'PY'
+import json, sys
+faits = [{"id": "F1", "value_cents": 90000025, "evidence": {"source_id": "S1", "locator": "ligne 1"}},
+         {"id": "F2", "value_cents": 60000075, "evidence": {"source_id": "S2", "locator": "ligne 2"}}]
+json.dump({"established_facts": faits,
+           "claims": [{"id": "C1", "label": "calculation", "status": "confirmed", "confidence": "high",
+                       "question visée": "total des deux montants", "text": "900000,25 + 600000,75 = 999,00 EUR",
+                       "evidence": {"source_id": "S1", "locator": "l"}}]},
+          open(sys.argv[1], "w"))
+PY
+python3 "$SCR/verifier_sortie_json.py" "$TMP/paquet-b43.json" > "$TMP/verif-b43.out" 2>&1; rc_43=$?
+if [ "$rc_43" -eq 0 ] && grep -q 'non vérifié' "$TMP/verif-b43.out"; then
+    pass "B43-calcul-sans-bloc bilan-nomme"
+else
+    fail "B43-calcul-sans-bloc" "rc=$rc_43 sortie=$(tail -2 \"$TMP/verif-b43.out\")"
+fi
+
 echo "---"
 if [ "$N_ECHECS" -eq 0 ]; then
     echo "BILAN : tous les bancs publics passent."
