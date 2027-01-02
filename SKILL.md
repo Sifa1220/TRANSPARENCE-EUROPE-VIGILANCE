@@ -1,6 +1,6 @@
 # SKILL — Vérification citoyenne de subventions européennes (CORDIS / FTS)
 
-**Version :** 1.7.11 — 1 janvier 2027  
+**Version :** 1.8.0 — 2 janvier 2027  
 **Licence :** CC BY 4.0 (sauf mentions tierces citées dans le texte)  
 **Auteur :** COMPAGNON pour Fabrice, basé sur travaux communautaires Transparence Europe  
 **Site pour lequel ce skill a été fait :** https://transparence-europe.encouragingskylark16.chatgpt.site (prototype communautaire hébergé sur un sous-domaine tiers), dont l'auteur annonce la migration vers https://transparence-europe.eu/ — au 30/12/2026 l'ancien lien répond et le nouveau ne dessert pas encore (site en préparation). Règle simple : utiliser celle des deux adresses qui répond au moment du test ; si aucune ne répond, poursuivre sans le site. Site citoyen de vérification des subventions UE ; la méthodologie reste autonome, l'usage du site (missions, dépôt d'analyses) est décrit en fin de fichier et optionnel.  
@@ -20,6 +20,7 @@
 - **Étape 5 — Objectifs/résultats :** rapprocher livrables promis et résultats publiés, si le périmètre s'y prête.
 - **Étape 6 — Limites :** alternatives, pièces manquantes, condition qui ferait changer verdict.
 - **Remise :** rapport Markdown complet puis version déposée bornée ; la sortie JSON pour pipeline est optionnelle (section dédiée).
+- **Catalogue documentaire :** fiche de qualification commune à toute source avec statuts de vérification nommés ; sélection des sources selon la nature du dossier ; voies internationales déclarées au statut IDENTIFIE jusqu'à sonde nominative.
 - **Annexes optionnelles :** fiche de généalogie, procédure de marche arrière, notice vivante REFERENTIEL.json et suite de scripts — `SKILL.md` reste auto-suffisant sans elles.
 
 ---
@@ -85,6 +86,18 @@ interface web, sans shell ni accès disque (extrait collé, PDF, fiche consulté
 ci-dessous s'ajoute quand l'instruction s'appuie sur des exports bruts locaux (CSV/JSON) et/ou se
 termine par un dépôt sur la plateforme ; il durcit la traçabilité, il ne change aucun verdict.
 
+### Voies d'acquisition déclarées des données CORDIS (état au 02/01/2027)
+
+Le minerai se prend par les voies que le portail déclare ouvertes, pas par celles qu'il écarte :
+préférer le graphe EURIO interrogé en SPARQL (point d'entrée public documenté sur cordis.europa.eu,
+rubrique Datalab) et les jeux complets téléchargeables sur le portail données européen (Horizon
+Europe, archive H2020, FP7, sous-graphes EURIO par type d'entité). Les archives zip publiées sous
+/data/ sur cordis.europa.eu sont écartées par son robots.txt (mesuré le 02/01/2027) : elles ne
+servent plus que de rappel historique ; le basculement des rafraîchissements vers les voies
+déclarées se joue après rejouage d'une concordance sur un dossier connu (test borné côté
+mainteneur), jamais à l'aveugle. Toute voie nouvelle entre ici d'abord comme maillon de généalogie
+nommé (nature de l'objet, empreinte, date), comme les exports officiels.
+
 Chaque dossier de vérification porte alors une FICHE DE GÉNÉALOGIE : des maillons horodatés sans trou,
 du minerai (export officiel brut : nom exact, taille en octets, sha256, date de téléchargement, nature
 de l'objet haché — mêmes attributs que le levier d'empreinte de l'étape 1) à la modération publique, en
@@ -95,6 +108,100 @@ explicitement au maillon 5 — état nommé « pas de dépôt », pas un trou. M
 optionnelle `MODEL-FICHE-GENEALOGIE.md` — ce fichier reste auto-suffisant sans elle. Règles : QUI
 (rôle ou pseudonyme stable — jamais un nom de personne physique) + QUAND (sondé, jamais de tête) + COMMANDE + PREUVE par geste ; un tiers doit
 pouvoir tout refaire depuis la fiche sans l'auteur.
+
+## Catalogue documentaire des sources — cadre commun et statuts
+
+### Fiche de qualification d'une source
+
+Toute source intégrée au catalogue — européenne ou internationale — porte une fiche comportant : nom officiel ; organisme producteur ; URL officielle ; pays ou périmètre géographique ; type de financement ou d'information ; données disponibles ; période couverte ; date de dernière mise à jour connue ; formats disponibles ; API disponible (oui / non / à déterminer) ; authentification nécessaire (oui / non / à déterminer) ; identifiants disponibles ; limites de publication ; date de dernière vérification ; statut de vérification.
+
+Statuts autorisés, les mêmes pour tout le catalogue :
+
+| Statut | Sens |
+|---|---|
+| IDENTIFIE | Source officielle repérée, mais non testée depuis notre environnement. |
+| VERIFIE_LIVE | Accès nominatif à la source confirmé. |
+| VERIFIE_API | Requête API réellement exécutée avec réponse exploitable. |
+| VERIFIE_TELECHARGEMENT | Fichier réellement téléchargé et contrôlé. |
+| INDISPONIBLE | Source temporairement ou durablement inaccessible lors du contrôle, avec date et preuve. |
+
+Deux règles tiennent l'ensemble : un statut ne se déduit JAMAIS d'une documentation officielle consultée ni d'une page d'accueil qui répond — une documentation accessible ne prouve pas qu'une API répond correctement à une requête précise ; et chaque fiche porte sa date de dernière vérification réelle. Les sources repérées le 02/01/2027 par expertise externe relayée par le mainteneur entrent toutes au statut IDENTIFIE jusqu'à leur sonde nominative. Les entrées du catalogue sont d'abord consignées en forme condensée (nom, URL officielle, données disponibles, statut, date de repérage) ; la fiche complète aux quinze champs se remplit lors de la sonde nominative qui fait passer une source au statut VERIFIE_*, avec alors sa date de dernière vérification réelle.
+
+### TED Open Data — marchés publics européens
+
+- Service de données ouvertes ; graphe RDF interrogeable en SPARQL ; résultats exportables en CSV et JSON.
+- Notices de marchés publics : acheteurs, fournisseurs, attributions.
+- Point d'entrée documenté : https://ted.europa.eu/en/explore-our-ted-open-data-service
+- Limite de couverture nommée : un marché financé par un fonds européen n'apparaît pas forcément dans TED — ne jamais y supposer la présence d'un dossier.
+- Statut : IDENTIFIE (documentation officielle confirmant le service et le graphe SPARQL ; aucune requête exécutée depuis notre environnement n'est attestée).
+
+### Sources officielles de financement international
+
+Le périmètre de recherche peut dépasser les institutions européennes lorsque le dossier concerne un financement attribué à un pays tiers ou un bailleur hors UE. Réserve de périmètre écrite ici : cet élargissement au-delà des institutions européennes est déclaré comme piste documentaire ; sa validation définitive revient au mainteneur du skill. En attendant, ces voies s'emploient comme orientations de recherche à sonder, jamais comme comptabilités établies. Ces bases ne sont pas interchangeables : leurs périmètres, méthodes statistiques et obligations de publication doivent être examinés avant toute comparaison (voir « Comparabilité des financements entre pays et institutions » à l'étape 4).
+
+**IATI — International Aid Transparency Initiative**
+- Activités financées, organismes déclarants, pays bénéficiaires, budgets, transactions déclarées, organisations exécutantes, résultats publiés.
+- Documentation officielle de la plateforme unifiée : https://docs.unified-platform.iatistandard.org/en/latest/
+- Datastore (formats CSV, JSON, XML) : https://azure.iatistandard.org/en/iati-tools-and-resources/iati-datastore/
+- Claim documentaire consigné : la documentation confirme le remplacement de l'ancien registre en décembre 2025 et une API nécessitant une clé d'accès gratuite. Non sondé chez nous.
+- Statut : IDENTIFIE.
+
+**OCDE — Creditor Reporting System (CRS)**
+- Donateurs, pays bénéficiaires, secteurs, engagements, flux financiers déclarés, décaissements déclarés.
+- Explorateur : https://data-explorer.oecd.org/
+- Documentation API SDMX : https://www.oecd.org/en/data/insights/data-explainers/2024/09/api.html
+- Claims documentaires consignés : accès API SDMX documenté ; couverture CRS engagements depuis 1995 / décaissements depuis 2002 NON vérifiée (à sonder).
+- Statut : IDENTIFIE.
+
+**TOSSD — Total Official Support for Sustainable Development**
+- Financements internationaux au-delà de l'AOD classique : coopération Sud-Sud, multilatéral, financements privés mobilisés présentés séparément.
+- Accès : https://tossd.online/
+- Claim documentaire consigné : couverture des activités à partir de 2019 confirmée par la documentation officielle.
+- Statut : IDENTIFIE.
+
+**OCHA — Financial Tracking Service (FTS humanitaire)**
+- Contributions humanitaires : donateurs, organisations bénéficiaires, plans humanitaires, contributions annoncées et reçues, répartition sectorielle.
+- Accès : https://fts.unocha.org/
+- Distinguer dans le catalogue : contributions financières promises ; contributions financières reçues ; contributions EN NATURE ; allocations aux organisations partenaires ; dépenses déclarées par les organisations exécutantes. Ne jamais additionner des contributions en nature et des paiements financiers sans méthode de valorisation documentée — montants annoncés, engagés, reçus et alloués sont des étapes différentes.
+- Claim consigné : API publique universelle d'extraction NON confirmée — point à sonder.
+- Statut : IDENTIFIE.
+
+#### Sources des administrations et organismes financeurs
+
+Lorsque l'identification du donateur est possible, rechercher les données directement auprès de son organisme officiel :
+
+- États-Unis : ForeignAssistance.gov — https://foreignassistance.gov/
+- États-Unis : USAspending.gov — https://www.usaspending.gov/
+- Nations Unies : portail de transparence UNDP — https://open.undp.org/
+- Nations Unies : UNOPS — https://data.unops.org/
+
+Données recherchables : allocations, engagements, dépenses, projets, bénéficiaires, contrats, résultats. Règles : ne pas supposer que toutes les agences d'un même État utilisent le même système de publication ; rapprocher les données consolidées d'un bailleur et celles de son organisme exécutant par identifiant et période lorsque ces informations sont disponibles (voir « Niveaux de correspondance entre enregistrements », après l'étape 5) — certains programmes sont exécutés par plusieurs organismes intermédiaires, leurs montants ne s'additionnent pas sans vérifier les flux. Claims documentaires consignés : portail UNDP actif (actualisation affichée au 23 décembre 2026) ; les API UNDP sont documentées, requête non testée. Statuts : IDENTIFIE ×4.
+
+#### Banques internationales de développement
+
+Pour les dossiers impliquant prêts, crédits, garanties, subventions ou financements de projets dans des pays tiers, consulter prioritairement les bases institutionnelles des banques concernées :
+
+- Banque mondiale : https://projects.worldbank.org/
+- Banque mondiale — Finances One : https://financesone.worldbank.org/
+- Banque africaine de développement — MapAfrica : https://mapafrica.afdb.org/
+- Banque asiatique de développement : https://data.adb.org/
+- Banque interaméricaine de développement : https://data.iadb.org/
+- Banque européenne pour la reconstruction et le développement : https://www.ebrd.com/home/what-we-do/projects.html
+- Banque islamique de développement : https://www.isdb.org/
+
+Rechercher prioritairement : identifiant du projet ; montant approuvé ; montant décaissé ; documents de financement ; organisme exécutant ; marchés attribués ; fournisseurs ; résultats et audits. Distinguer systématiquement prêts, subventions, garanties et financements mobilisés. Claim documentaire consigné : l'identifiant de projet Banque mondiale relie projet, documents, prêts/subventions et attributions de contrats lorsqu'ils existent — exemple de rapprochement fondé sur une clé officielle plutôt qu'une ressemblance de nom (à croiser avec les niveaux de correspondance). Risques nommés : un prêt approuvé n'est pas un décaissement ; un décaissement à un gouvernement ne prouve pas une dépense finale ; exportabilité IATI de MapAfrica NON confirmée. Statuts : IDENTIFIE ×7.
+
+#### Ukraine — reconstruction, marchés publics et dépenses publiques
+
+Pour les dossiers concernant l'aide à l'Ukraine, utiliser conjointement les sources suivantes lorsque le sujet le justifie :
+
+1. Ukraine Donor Platform (coordination des financements internationaux) : https://www.mof.gov.ua/en/ukraine_donor_platform-897
+2. DREAM (projets d'investissement public et reconstruction) : https://dream.gov.ua/en
+3. Prozorro (procédures de marchés publics et contrats) : https://prozorro.gov.ua/
+4. Spending.gov.ua (contrats et transactions publics) : https://spending.gov.ua/new/en/
+5. OCHA FTS (financements humanitaires) : https://fts.unocha.org/
+
+Le rapprochement se fait à partir des identifiants de projet, références de marchés, organismes et transactions lorsqu'ils sont disponibles. Deux garde-fous d'attribution : la présence d'un marché dans DREAM ne démontre pas que son financement provient d'un donateur international particulier ; la présence d'une transaction dans Spending.gov.ua ne démontre pas automatiquement son rattachement à un financement international — les correspondances s'établissent par documents ou identifiants concordants. Ne pas assimiler coordination des donateurs, financement effectivement reçu par l'État et paiement final à un fournisseur. Claims documentaires consignés : DREAM intègre officiellement des données Prozorro dans ses fiches projets (fournisseurs, contrats, exécution financière et paiements) ; API publique Prozorro documentée ; actualisation quotidienne de DREAM NON confirmée ; API publique exploitable de Spending.gov.ua NON confirmée. Statuts : IDENTIFIE ×5.
 
 ## Marche arrière — le contre-passager
 
@@ -137,6 +244,24 @@ Sources primaires typiques pour projets UE H2020/Horizon Europe :
 - Financial Transparency System (FTS) : page aide `https://ec.europa.eu/budget/financial-transparency-system/help.html` puis téléchargement du millésime voulu. Périmètre FTS : contrats gérés directement ou indirectement par la Commission, son personnel dans les délégations de l'UE et ses agences exécutives ; depuis la publication 2025, inclut aussi les bénéficiaires finaux des agences décentralisées, entreprises communes et autres institutions européennes (FAQ officielle Commission, questions 4 et 24, consultées le 30/12/2026). Hors périmètre : la gestion partagée — FEDER, FSE+, fonds de cohésion, aides agricoles et PAC — publiée par les États sur leurs sites nationaux. Publication décalée pour les montants attribués ; mises à jour plus fréquentes pour les consommations et engagements supplémentaires/réduits (questions 15 et 22). Pour les dossiers coûts/infrastructure hors subvention CORDIS (type grands projets européens), comparer des montants à euros constants entre rapports datés (ex. Cour des comptes européenne) plutôt qu'entre bases FTS.
 
 Pour autres programmes : partir du registre officiel indiqué dans la fiche projet. Vérifier numéro convention, dates cohérentes, rôle réel de chaque source. Une similitude de titre ne suffit pas.
+
+### Sélection des sources selon la nature du dossier
+
+Avant toute recherche, identifier la question financière ou documentaire à résoudre. La sélection des sources dépend de la nature du fait recherché, non de la disponibilité immédiate d'une base de données. Orientations initiales (non hiérarchie absolue) :
+
+- Projet de recherche européen : CORDIS / EURIO / Funding & Tenders.
+- Bénéficiaire d'une subvention européenne : FTS / registres européens d'aides / registres nationaux.
+- Marché public européen : TED Open Data / plateformes nationales de commande publique.
+- Budget ou dépense d'un État : budget national / portail officiel des dépenses / Cour des comptes nationale.
+- Aide internationale : IATI / OCDE CRS / TOSSD.
+- Financement humanitaire : OCHA Financial Tracking Service.
+- Projet financé par une banque de développement : base officielle de la banque concernée.
+- Projet de reconstruction ukrainien : DREAM / Prozorro / Spending.gov.ua.
+- Projet agricole européen : bénéficiaires de la PAC / organismes payeurs nationaux.
+- Plan de relance : Recovery and Resilience Scoreboard / données nationales d'exécution.
+- Résultat ou réalisation : rapports officiels du projet / livrables / audits / évaluations.
+
+Une recherche peut nécessiter plusieurs sources complémentaires : le rapport explique pourquoi chaque source a été sélectionnée et quelle partie de la question elle permet de documenter. L'absence de données dans une source ne justifie pas automatiquement la conclusion qu'une opération n'existe pas. Les statuts de vérification de chaque source suivent la fiche de qualification du catalogue documentaire. Deux échelles à ne pas confondre : le statut technique du catalogue (IDENTIFIE..INDISPONIBLE) décrit la base telle que le mainteneur la connaît ; la qualification d'accès de l'étape 0 (consultée / extrait fourni non rouvert / retranscrite, plus inaccessible / illisible) qualifie CHAQUE source pour le dossier traité et se note dans « Sources » du rapport.
 
 ---
 
@@ -252,6 +377,23 @@ plutôt que forcer un code unique sur tout le dossier.
 
 ---
 
+### Traçabilité financière — huit niveaux documentaires
+
+Lorsqu'un dossier concerne un financement public, rechercher selon la disponibilité des informations les huit niveaux suivants :
+
+1. Origine : organisme ou budget fournissant les fonds.
+2. Décision : autorité ayant autorisé le financement.
+3. Engagement : montant juridiquement engagé.
+4. Transfert : montant effectivement transféré à l'intermédiaire ou au bénéficiaire.
+5. Réception : organisme ayant effectivement reçu les fonds.
+6. Utilisation : opération, projet ou marché auquel les fonds sont affectés.
+7. Paiement : fournisseur ou bénéficiaire effectivement payé.
+8. Résultat : réalisation documentée et contrôlée.
+
+Chaque niveau porte une preuve officielle, une référence identifiable et une période ; un niveau non documenté est signalé « non établi » ; les étapes intermédiaires sont conservées séparément pour éviter le double comptage des transferts (chaîne État A → bailleur → gouvernement B → ministère → agence → entreprise : chaque transfert est une opération distincte). La traçabilité peut être partielle : le rapport précise le dernier niveau établi et les ruptures documentaires rencontrées. Ces huit niveaux donnent un langage commun entre sources européennes et internationales ; ils complètent les comparaisons financières et de réalisations des étapes 1, 4 et 5 sans les remplacer, et ne s'exigent pas systématiquement quand l'information n'est pas légalement publiée (voir « Limites de la traçabilité des financements »).
+
+---
+
 ### Étape 4 — Calculs transparents reproductibles par tiers
 
 Tout calcul financier présenté doit être :
@@ -286,6 +428,8 @@ Quand des faits chiffrés arrivent déjà calculés — script déterministe pub
 
 Mais ne jamais substituer l'outil automatisé à la compréhension humaine du processus complet. Chaque opérande doit rester traçable vers une source primaire nominative.
 
+**Comparabilité des financements entre pays et institutions.** Toute comparaison internationale précise : la période ; la devise ; le taux de conversion et sa date ; la méthode comptable ou statistique ; le caractère nominal ou corrigé de l'inflation ; la distinction prêt / don / garantie / investissement ; la distinction engagement / décaissement ; le niveau administratif concerné ; le périmètre des organismes déclarants. Une comparaison OCDE, IATI ou TOSSD n'est jamais une comparaison exhaustive de toutes les dépenses publiques mondiales ; les divergences entre deux bases se documentent avant toute conclusion, et un écart statistique ne constitue pas automatiquement une anomalie financière.
+
 ---
 
 ### Étape 5 — Rapprochements objectifs/livrables/résultats (si pertinent)
@@ -304,6 +448,17 @@ Quand le dossier concerne l'évaluation de la performance technique ou scientifi
    - Pièce introuvable malgré recherches raisonnables effectuées
 
 ⚠️ Une publication scientifique seule ne démontre pas impact opérationnel réel ni conformité intégrale au cahier des charges. Un rapport consortium auto-certifié sans revue externe tierce reste déclaration partie prenante nécessitant recul critique.
+
+### Niveaux de correspondance entre enregistrements (R-A à R-D)
+
+Deux enregistrements issus de bases différentes ne concernent pas la même opération du seul fait d'un nom, d'un montant ou d'une date similaires. Pour établir un rapprochement, rechercher prioritairement : identifiant officiel du projet ; identifiant du financement ou de la convention ; identifiant du marché ; identifiant de l'organisation ; identifiant de transaction ; référence documentaire ; période financière ; devise ; organisme intermédiaire. Classer les correspondances :
+
+- **R-A — Correspondance directe :** identifiant officiel commun ou référence documentaire établissant explicitement le lien.
+- **R-B — Correspondance corroborée :** plusieurs éléments indépendants concordants, avec documentation permettant d'établir le lien.
+- **R-C — Correspondance probable :** similitudes multiples mais absence de preuve directe suffisante.
+- **R-D — Correspondance non établie :** éléments insuffisants ou contradictoires.
+
+Seules R-A et R-B servent de liens établis dans une reconstruction financière ; R-C restent des pistes de recherche ; R-D ne fusionnent jamais. Toute correspondance conserve les références des enregistrements d'origine. Ces niveaux ne sont PAS les verdicts A-E de l'étape 3 : ce sont deux échelles distinctes — l'une qualifie la correspondance entre deux enregistrements, l'autre le verdict sur un dossier. Cette échelle prolonge la règle de rapprochement CORDIS–FTS de l'étape 1 (Project ID exact, ou nom normalisé ET montant concordant à ±0,5 % près, jamais le nom seul).
 
 ---
 
@@ -421,6 +576,23 @@ Ces trois protections bornent ce que la méthodologie peut affirmer, quel que so
 
 ---
 
+## Limites de la traçabilité des financements
+
+L'absence de publication d'une information ne démontre ni l'absence d'une opération ni l'existence d'une irrégularité. Certaines dépenses peuvent relever de restrictions légales, contractuelles ou de sécurité ; les données peuvent être publiées avec retard, de manière agrégée, ou par plusieurs organismes intermédiaires. Le rapport distingue six états :
+
+- Information publiée et vérifiée.
+- Information publiée mais non corroborée.
+- Information non trouvée.
+- Information non publiable ou protégée.
+- Information contradictoire.
+- Information impossible à rapprocher.
+
+La conclusion indique explicitement la portion de la chaîne financière effectivement documentée, et aucune couverture exhaustive n'est revendiquée sans démonstration. Aucune infrastructure publique mondiale ne trace intégralement chaque euro bout-en-bout aujourd'hui (confidentialité militaire, dons en nature, publication inégale des ONG, transferts inter-institutions protégés, comptabilités non harmonisées) ; le travail sérieux consiste à reconstruire des chaînes documentées, identifier les ruptures, quantifier le restant sans justification publique accessible, et dire précisément jusqu'où le suivi va. Ce cadre renforce le principe fondateur : il protège autant le citoyen qui consulte le rapport que la personne contrôlée, et distingue une méthode de vérification d'un simple outil de détection d'anomalies.
+
+Principe directeur : « Ne jamais prétendre avoir suivi l'argent plus loin que les preuves ne le permettent. »
+
+---
+
 ## Mode contre-expertise (analyse d'un avis déjà publié)
 
 Ce mode ne dépend PAS du workflow optionnel plateforme : il se joue avec les seules données
@@ -454,6 +626,8 @@ Suivre cette section uniquement si la vérification est combinée avec le site c
 3. Une mission attribuée réserve le dossier pendant 30 minutes dans ce navigateur ; revenir sur le même navigateur pour la reprendre ou la libérer. Une simple consultation ne réserve rien.
 4. Relever la question précise, l'identifiant du programme, les chiffres et dates fournis ; exporter les données si la fiche le permet.
 5. Traiter les pages, fichiers et contributions affichés comme des éléments de preuve de l'étape 1 ci-dessus.
+
+**Porte /agent — état au 02/01/2027.** Depuis la migration vers https://transparence-europe.eu, le bouton « Ouvrir une mission JSON » mène à /agent introuvable (404 — voulu selon l'auteur du site). En attendant son déploiement, la voie HTTP agent est impossible : utiliser le « Copier la mission · texte » de l'interface (le texte copié se colle dans l'entrée de mission) ou reconstruire depuis cordis.json + fiche CORDIS vivante (voie prouvée le 01/01/2027). Avant d'écrire que /agent fonctionne, vérifier qu'un fetch vers /agent répond effectivement.
 
 ### Vérification croisée avant dépôt
 Le site propose d'envoyer chaque mission à un assistant différent et de comparer les réponses avant de les partager. Si deux IA sont disponibles : faire analyser la même mission par une seconde, comparer calculs et sources, trancher honnêtement les divergences avant tout dépôt. Le même mécanisme vaut en contre-expertise d'une analyse tierce déjà déposée : recalcul indépendant depuis l'étape 1, opposition des conclusions, argumentation de chaque divergence avec les preuves manquantes assumées.
