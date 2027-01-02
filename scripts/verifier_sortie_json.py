@@ -42,7 +42,10 @@ Retouche du 02/01/2027 (premier retour Claude relayé par Fabrice sur la tête v
 E-tri-claude-v184-0201.md, reproduction E-repro-claude-v184.log avant correctif) : filet
 global try/except TypeError en refus nommé rc 2 (convention B38 élargie) + bilan comptant
 les claims « calculation » sans bloc computation (« N calcul(s) non vérifié(s) », rc
-inchangé — computation est documenté facultatif).
+inchangé — computation est documenté facultatif). Second retour du même jour
+(RETOUR-CLAUDE2-V185-0201.txt, tri E-tri-claude2-v185-0201.md) : preuve durcie aux
+trois sites — deux textes non vides après strip() — et ponctuation du bilan réparée
+(le point se déplace à la fin quand le segment muet s'y ajoute).
 Vitesse : rapide — analyse statique d'un petit fichier JSON, à la demande.
 """
 
@@ -59,6 +62,15 @@ OPERATIONS = {"somme", "difference", "ratio"}
 
 def est_entier_ou_null(v):
     return v is None or (isinstance(v, int) and not isinstance(v, bool))
+
+
+def texte_non_vide(v):
+    """Texte portant réellement quelque chose : une chaîne non blanche après strip().
+    Durcissement du 02/01/2027 (second retour Claude relayé par Fabrice sur la tête
+    v1.8.5, grief reproduit E-repro-claude2-v185.log avant correctif) : les tests de
+    vérité simple avalaient True et « » blanc comme preuves valides, aux trois sites
+    où la preuve est lue."""
+    return isinstance(v, str) and bool(v.strip())
 
 
 def arrondi_plus_proche(x):
@@ -130,8 +142,10 @@ def main():
                 defaut("%s : id dupliqué (%s)." % (where, fid))
                 continue
             ev = fait.get("evidence")
-            if not (isinstance(ev, dict) and ev.get("source_id") and ev.get("locator")):
-                defaut("%s (%s) : evidence {source_id, locator} manquante ou vide." % (where, fid))
+            if not (isinstance(ev, dict) and texte_non_vide(ev.get("source_id"))
+                    and texte_non_vide(ev.get("locator"))):
+                defaut("%s (%s) : evidence {source_id, locator} manquante, vide ou pas"
+                       " deux textes non vides." % (where, fid))
             faits[fid] = fait.get("value_cents")
         ok.append("established_facts : %d fait(s) lu(s), ids uniques." % len(faits))
 
@@ -198,16 +212,18 @@ def main():
                        % (where, cid, c.get("confidence")))
             ev = c.get("evidence")
             if isinstance(ev, dict):
-                if not (ev.get("source_id") and ev.get("locator")):
-                    defaut("%s (%s) : evidence (objet unique) sans source_id et locator." % (where, cid))
+                if not (texte_non_vide(ev.get("source_id")) and texte_non_vide(ev.get("locator"))):
+                    defaut("%s (%s) : evidence (objet unique) sans source_id et locator en"
+                           " deux textes non vides." % (where, cid))
             elif isinstance(ev, list):
                 if not ev:
                     defaut("%s (%s) : evidence absente ou vide — toute affirmation porte sa source."
                            % (where, cid))
                 for j, e in enumerate(ev):
-                    if not (isinstance(e, dict) and e.get("source_id") and e.get("locator")):
-                        defaut("%s (%s) : evidence[%d] sans source_id et locator."
-                               % (where, cid, j))
+                    if not (isinstance(e, dict) and texte_non_vide(e.get("source_id"))
+                            and texte_non_vide(e.get("locator"))):
+                        defaut("%s (%s) : evidence[%d] sans source_id et locator en deux"
+                               " textes non vides." % (where, cid, j))
             else:
                 defaut("%s (%s) : evidence absente, vide ou en forme non lue (attendu : objet unique"
                        " {source_id, locator} ou liste de tels objets)." % (where, cid))
@@ -288,12 +304,12 @@ def main():
     # FACULTATIF le rc ne bouge pas, mais le bilan nomme les non-vérifiés au lieu du silence.
     n_muets = sum(1 for c in (cl or []) if isinstance(c, dict)
                   and c.get("label") == "calculation" and c.get("computation") is None)
-    ligne_bilan = ("Bilan : %d écart(s), %d computation(s) recalculée(s), %d fait(s) en réserve d'opérandes."
+    ligne_bilan = ("Bilan : %d écart(s), %d computation(s) recalculée(s), %d fait(s) en réserve d'opérandes"
                    % (len(ecarts), n_calc, len(faits)))
     if n_muets:
         ligne_bilan += (" ; %d calcul(s) étiquetés calculation sans bloc computation — non vérifié(s)"
-                        " (computation est facultatif, rien ici ne les contrôle)." % n_muets)
-    print(ligne_bilan)
+                        " (computation est facultatif, rien ici ne les contrôle)" % n_muets)
+    print(ligne_bilan + ".")
     if ecarts:
         print("Verdict : ECARTS SIGNALES — le rédacteur doit réparer ou nommer.")
         return 1

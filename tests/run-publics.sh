@@ -928,10 +928,38 @@ json.dump({"established_facts": faits,
           open(sys.argv[1], "w"))
 PY
 python3 "$SCR/verifier_sortie_json.py" "$TMP/paquet-b43.json" > "$TMP/verif-b43.out" 2>&1; rc_43=$?
-if [ "$rc_43" -eq 0 ] && grep -q 'non vérifié' "$TMP/verif-b43.out"; then
+if [ "$rc_43" -eq 0 ] && grep -q 'non vérifié' "$TMP/verif-b43.out" \
+   && ! grep -q '\. ;' "$TMP/verif-b43.out"; then
     pass "B43-calcul-sans-bloc bilan-nomme"
 else
     fail "B43-calcul-sans-bloc" "rc=$rc_43 sortie=$(tail -2 \"$TMP/verif-b43.out\")"
+fi
+
+# B44 — preuve torde refusée nommée (v1.8.6, second retour Claude relayé par Fabrice sur
+#       la tête v1.8.5) : {"source_id": true, "locator": " "} était acceptée en silence
+#       aux trois sites (tests de vérité simple) ; reproduit AVANT correctif (sonde
+#       E-repro-claude2-v185.log), depuis deux textes non vides après strip() exigés.
+#       Forme objet ET liste jouées dans le même banc ; trois défauts attendus au minimum.
+python3 - "$TMP/evidence-torde.json" <<'PY'
+import json, sys
+faits = [{"id": "F1", "value_cents": 10, "evidence": {"source_id": True, "locator": " "}},
+         {"id": "F2", "value_cents": 20, "evidence": {"source_id": "S2", "locator": "ligne 2"}}]
+json.dump({"established_facts": faits,
+           "claims": [
+               {"id": "C1", "label": "fact", "status": "confirmed", "confidence": "low",
+                "question visée": "probe B44", "text": "t",
+                "evidence": {"source_id": True, "locator": " "}},
+               {"id": "C2", "label": "fact", "status": "confirmed", "confidence": "low",
+                "question visée": "probe B44 bis", "text": "t",
+                "evidence": [{"source_id": "S2", "locator": "ok"}, {"source_id": 7, "locator": " "}]}]},
+          open(sys.argv[1], "w"))
+PY
+python3 "$SCR/verifier_sortie_json.py" "$TMP/evidence-torde.json" > "$TMP/verif-b44.out" 2>&1; rc_44=$?
+if [ "$rc_44" -eq 1 ] && grep -q 'deux textes non vides' "$TMP/verif-b44.out" \
+   && [ "$(grep -c 'ECART.*evidence' "$TMP/verif-b44.out")" -ge 3 ]; then
+    pass "B44-preuve-torde refusee-nommee objets+liste"
+else
+    fail "B44-preuve-torde" "rc=$rc_44 nb=$(grep -c evidence \"$TMP/verif-b44.out\") sortie=$(head -3 \"$TMP/verif-b44.out\")"
 fi
 
 echo "---"

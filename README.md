@@ -2,7 +2,7 @@
 
 **Licence :** CC BY 4.0 (hors libellés et schémas tiers cités)  
 **Auteur :** COMPAGNON pour Fabrice, basé sur les travaux communautaires Transparence Europe  
-**Version :** 1.8.5 — 2 janvier 2027
+**Version :** 1.8.6 — 2 janvier 2027
 
 ---
 
@@ -89,7 +89,7 @@ Pour workflows batch scriptés : charger SKILL.md comme system prompt et passer 
 | Voies externes si écart persiste | Décision humaine seule après cas D documenté ; OLAF anonyme possible, EPPO : déclarant identifié, conséquences personnelles possibles |
 | Signaler un problème dans ce skill | Issues réservées aux problèmes du skill lui-même, pas pour contester un rapport déposé |
 | Sortie JSON pour pipeline *(optionnel)* | Mode de remise machine : centimes entiers, null jamais 0, claims étiquetés, computation étiqueté pour les calculs, hypothèses à deux faces ; le pipeline recalcule, dérive la catégorie et affiche ; script de vérification locale facultatif |
-| Options documentées — notice vivante et scripts *(optionnel)* | Notice REFERENTIEL.json : conventions mesurées par source et par colonne, épingles sha avec régime hors-pin nommé, modes de comparaison, table dorée de l'arrondi ; extracteur piloté par la notice, comparateur qui localise sans trancher, gardien de parité ; quarante-trois bancs publics sur fixtures synthétiques ; rien d'obligatoire |
+| Options documentées — notice vivante et scripts *(optionnel)* | Notice REFERENTIEL.json : conventions mesurées par source et par colonne, épingles sha avec régime hors-pin nommé, modes de comparaison, table dorée de l'arrondi ; extracteur piloté par la notice, comparateur qui localise sans trancher, gardien de parité ; quarante-quatre bancs publics sur fixtures synthétiques ; rien d'obligatoire |
 
 Détails complets dans `SKILL.md`.
 
