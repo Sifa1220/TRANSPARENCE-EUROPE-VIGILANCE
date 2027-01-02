@@ -2,7 +2,7 @@
 
 **Licence :** CC BY 4.0 (hors libellés et schémas tiers cités)  
 **Auteur :** COMPAGNON pour Fabrice, basé sur les travaux communautaires Transparence Europe  
-**Version :** 1.8.1 — 2 janvier 2027
+**Version :** 1.8.2 — 2 janvier 2027
 
 ---
 

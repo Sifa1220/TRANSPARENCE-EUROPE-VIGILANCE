@@ -236,6 +236,19 @@ def comparer(a_path, b_path, ref_path, mode_force):
     doc_a = lire_json(a_path)
     doc_b = lire_json(b_path)
 
+    # Typage strict des quatre listes (rapport copilote du 02/01/2027 relayé par Fabrice,
+    # défaut reproduit puis corrigé) : une clé présente dont la valeur n'est pas une liste
+    # est un écart nommé ; la valeur est ramenée à liste vide pour que TOUTES les comparaisons
+    # aval (appairage sémantique, ids, références, limitations) voient une structure saine —
+    # plus jamais d'équivalence silencieuse entre {} et [] ni de faux RAS sur entrée mal typée.
+    ecarts_typage = []
+    for cle in ("established_facts", "claims", "hypotheses", "limitations"):
+        for lettres, doc in (("A", doc_a), ("B", doc_b)):
+            v = doc.get(cle)
+            if v is not None and not isinstance(v, list):
+                ecarts_typage.append(("/%s" % cle, "%s : type attendu liste, reçu %s — structure mal typée nommée, jamais traitée comme vide (rapport copilote 02/01/2027)" % (lettres, type(v).__name__), None, None))
+                doc[cle] = []
+
     alias, redaction, ignores, mode = DEFAUT_ALIAS, DEFAUT_REDACTION, [], "audit"
     ref_sha = "-"
     if ref_path:
@@ -266,7 +279,7 @@ def comparer(a_path, b_path, ref_path, mode_force):
     a_cmp = canoniser_aliases(a_cmp, [alias])
     b_cmp = canoniser_aliases(b_cmp, [alias])
     ignor = Ignoreur(ignores)
-    ecarts = []
+    ecarts = list(ecarts_typage)
 
     try:
         for lettres, doc in (("A", doc_a), ("B", doc_b)):

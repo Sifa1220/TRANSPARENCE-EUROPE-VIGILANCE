@@ -12,14 +12,17 @@ Sortie : 0 = aucun écart signalé ; 1 = au moins un écart ou défaut ; 2 = err
 
 Ce que le script vérifie :
   - structure : established_facts[] présent et formé ; claims[] formé quand il porte des
-    affirmations — absent ou vide, c'est l'état « zéro parole » déclaré par la notice
-    extracteur (v1.7.11), nommé dans le bilan et non un écart ; ids uniques ;
+    affirmations — absent ou liste vide, c'est l'état « zéro parole » déclaré par la notice
+    extracteur (v1.7.11), nommé dans le bilan et non un écart ; tout autre type non-liste
+    est un défaut nommé (typage strict, rapport copilote 02/01/2027) ; ids uniques ;
     label / status / confidence dans leurs valeurs ; evidence des claims non vide — objet
     unique {source_id, locator} ou liste de tels objets, les deux formes étant admises ;
     tout champ *_cents entier ou null (jamais chaîne ni booléen) — le scan global
     est le SEUL propriétaire de ce contrôle de typage, les boucles ne le dupliquent pas ;
     hypotheses[] pointant sur des claim_id existants, arguments_for / arguments_against
-    sur des ids de claims existants ; limitations[] formée quand elle est là.
+    sur des ids de claims existants ; limitations[] formée quand elle est là ; pour ces deux
+    champs, un type présent non-liste est un défaut nommé — plus jamais ignoré en silence
+    (typage strict, rapport copilote du 02/01/2027).
   - arithmétique : chaque claim portant computation {operation, operands, result_cents}
     est recalculé depuis ses opérandes (ids de faits établis) — somme exacte, difference
     exacte (operands [a, b] = a − b), ratio en centièmes arrondi à l'entier le plus
@@ -147,14 +150,21 @@ def main():
     # État « zéro parole » toléré nommément (v1.7.11) : l'extracteur produit un paquet sans
     # aucun claim tant qu'aucune oracle n'est citée — sa notice le déclare et c'était un
     # faux écart systématique quand le vérificateur exigeait une liste non vide. Absent ou
-    # vide devient un état nommé qui passe ; les contrôles durs restent : toute hypothèse
-    # visant un claim inexistant tombe en écart, rien ne passe muet par cette porte.
+    # liste vide deviennent un état nommé qui passe ; les contrôles durs restent : toute
+    # hypothèse visant un claim inexistant tombe en écart, rien ne passe muet par cette
+    # porte. Typage strict depuis le rapport copilote du 02/01/2027 (défaut reproduit puis
+    # corrigé) : l'état « zéro parole » est réservé à absent ou liste vide ; tout autre
+    # type non-liste ({}, texte, nombre…) est un défaut nommé, jamais un silence.
     claims_ids = set()
     cl = doc.get("claims")
-    if not isinstance(cl, list) or not cl:
-        ok.append("claims[] absent ou vide — état déclaré de la notice extracteur "
+    if cl is None or (isinstance(cl, list) and not cl):
+        ok.append("claims[] absent ou liste vide — état déclaré de la notice extracteur "
                   "(zéro parole tant qu'aucune oracle n'est citée) ; aucune affirmation à "
                   "contrôler ici.")
+    elif not isinstance(cl, list):
+        defaut("claims[] : type attendu liste, reçu %s — l'état « zéro parole » ne couvre que "
+               "absent ou liste vide ; tout autre type est un défaut nommé (rapport copilote "
+               "du 02/01/2027)." % type(cl).__name__)
     else:
         for i, c in enumerate(cl):
             where = "claims[%d]" % i
@@ -209,7 +219,11 @@ def main():
 
     # --- hypotheses[] -----------------------------------------------------------
     hy = doc.get("hypotheses")
-    if isinstance(hy, list):
+    if hy is not None and not isinstance(hy, list):
+        defaut("hypotheses : type attendu liste, reçu %s — un type présent non-liste est un "
+               "défaut nommé, plus jamais ignoré en silence (rapport copilote 02/01/2027)."
+               % type(hy).__name__)
+    elif isinstance(hy, list):
         for i, h in enumerate(hy):
             where = "hypotheses[%d]" % i
             if not isinstance(h, dict):
@@ -241,7 +255,11 @@ def main():
 
     # --- limitations[] ------------------------------------------------------------
     lim = doc.get("limitations")
-    if isinstance(lim, list):
+    if lim is not None and not isinstance(lim, list):
+        defaut("limitations : type attendu liste, reçu %s — un type présent non-liste est un "
+               "défaut nommé, plus jamais ignoré en silence (rapport copilote 02/01/2027)."
+               % type(lim).__name__)
+    elif isinstance(lim, list):
         for i, l in enumerate(lim):
             where = "limitations[%d]" % i
             if not (isinstance(l, dict) and l.get("check") and l.get("reason")
