@@ -1,0 +1,19 @@
+# Bancs publics à chaque poussée (revue GLM-5.4 01/01, point 4/CI) : la batterie est rapide
+# et autoportrice (fixtures synthétiques, stdlib seule) — dix lignes qui auraient rendu
+# service à chaque nuit de correctifs. Python 3.11 minimum documenté par le skill ; on joue
+# les trois majeurs courants pour attraper une régression d'interprète.
+name: bancs-publics
+on: [push, pull_request]
+jobs:
+  bancs:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: tests/run-publics.sh
+        run: bash tests/run-publics.sh
